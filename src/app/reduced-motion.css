@@ -1,0 +1,11 @@
+@media (prefers-reduced-motion: reduce) {
+  .aether-pulse-ring,
+  .aether-blip,
+  .aether-flicker,
+  .animate-pulse,
+  .animate-spin,
+  .animate-bounce {
+    animation: none !important;
+    transition: none !important;
+  }
+}
