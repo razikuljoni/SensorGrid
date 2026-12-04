@@ -1,212 +1,212 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Activity, ArrowRight, Code, Shield, Zap, Radio, Cpu, CheckCircle2, Server, Thermometer, Wifi } from 'lucide-react';
 
 export default function LandingPage() {
-  const [scenario, setScenario] = React.useState<'office' | 'greenhouse' | 'server'>('office');
-
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary">
-      {/* Top Banner */}
-      <div className="bg-primary/10 border-b border-primary/20 px-4 py-2 text-center text-xs font-medium text-primary flex items-center justify-center gap-2">
-        <span className="size-2 rounded-full bg-primary animate-ping" />
-        <span>Aether Grid Design System v1.0 active — Dark default, near-black #070B13, Electric Cyan accent.</span>
-        <Link href="/app?demo=true" className="underline font-bold ml-1 hover:text-foreground">Explore Live →</Link>
-      </div>
+    <div className="bg-surface text-on-surface font-body min-h-screen flex flex-col">
+      {/* Top Navigation */}
+      <header className="border-b border-outline-variant bg-surface-container-lowest sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+          <a href="#top" className="flex items-center gap-2">
+            <span className="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary">
+              <span className="material-symbols-outlined text-[18px]">grid_view</span>
+            </span>
+            <span className="font-headline text-base font-semibold text-on-surface">SensorGrid</span>
+          </a>
 
-      {/* Nav */}
-      <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md px-6 lg:px-12 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="size-9 rounded-xl bg-gradient-to-br from-primary/30 to-accent/20 border border-primary/40 flex items-center justify-center shadow-sm">
-            <Radio className="size-4 text-primary animate-pulse" />
+          <nav className="hidden md:flex items-center gap-6" aria-label="Primary">
+            <a href="#features" className="font-label text-sm text-on-surface-variant hover:text-on-surface transition-colors">Features</a>
+            <a href="#demo" className="font-label text-sm text-on-surface-variant hover:text-on-surface transition-colors">Demo</a>
+            <a href="#architecture" className="font-label text-sm text-on-surface-variant hover:text-on-surface transition-colors">Docs</a>
+            <a href="https://github.com/razikuljoni/SensorGrid" target="_blank" rel="noreferrer" className="font-label text-sm text-on-surface-variant hover:text-on-surface transition-colors">GitHub</a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="px-4 py-2 rounded text-sm font-medium text-on-surface hover:bg-surface-container transition-colors">
+              Sign In
+            </Link>
+            <Link href="/app?demo=true" className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary border border-primary hover:bg-primary/90 transition-colors">
+              <span className="text-sm font-medium">Try live demo</span>
+            </Link>
           </div>
-          <div>
-            <span className="font-bold tracking-tight text-base">SensorGrid</span>
-            <span className="hidden sm:inline-block ml-2 text-[10px] font-mono text-text-muted bg-surface px-1.5 py-0.5 rounded border border-border">v2.4 Enterprise</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/login">
-            <Button variant="ghost" size="sm" className="font-medium text-text-secondary hover:text-foreground">Sign In</Button>
-          </Link>
-          <Link href="/app?demo=true">
-            <Button size="sm" className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium">
-              Try Live Demo <ArrowRight className="size-3.5" />
-            </Button>
-          </Link>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative px-6 pt-24 pb-16 md:pt-36 md:pb-24 flex flex-col items-center text-center max-w-6xl mx-auto overflow-hidden">
-        {/* Ambient Glow background */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[600px] bg-primary/10 blur-[140px] rounded-full pointer-events-none -z-10" />
+      <main id="top" className="flex-1">
+        {/* Hero Section */}
+        <section className="max-w-7xl mx-auto px-6 pt-16 pb-12 md:pt-24 md:pb-16">
+          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-4">
+            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-semibold text-on-surface tracking-tight leading-tight">
+              Connect. Observe. Automate.
+            </h1>
 
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-surface-elevated text-xs font-medium mb-8 shadow-xs">
-          <span className="size-2 rounded-full bg-success animate-pulse" />
-          <span className="font-mono text-text-secondary">REALTIME IOT PLATFORM · STITCH DESIGN CONFORMANT</span>
-        </div>
-
-        <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight max-w-4xl leading-[1.05]">
-          Connect. Observe. <span className="bg-gradient-to-r from-primary via-accent to-info bg-clip-text text-transparent">Automate.</span>
-        </h1>
-
-        <p className="mt-6 text-lg sm:text-xl text-text-muted max-w-2xl leading-relaxed font-normal">
-          A professional IoT device intelligence & automation platform built for high-frequency telemetry, zero query storming, and bulletproof reliability.
-        </p>
-
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <Link href="/app?demo=true">
-            <Button size="lg" className="gap-2 px-8 h-12 text-base font-semibold shadow-md bg-primary hover:bg-primary/90">
-              Launch Live Demo — No Signup <ArrowRight className="size-4" />
-            </Button>
-          </Link>
-          <a href="https://github.com/razikuljoni/SensorGrid" target="_blank" rel="noreferrer">
-            <Button size="lg" variant="outline" className="gap-2 px-8 h-12 text-base font-medium border-border hover:bg-surface-elevated">
-              <Code className="size-4 text-text-secondary" /> View Repository
-            </Button>
-          </a>
-        </div>
-
-        {/* Live Preview Card mockup */}
-        <div className="mt-16 w-full max-w-5xl rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xl relative">
-          <div className="absolute top-3 left-4 flex items-center gap-2">
-            <div className="size-3 rounded-full bg-danger/80" />
-            <div className="size-3 rounded-full bg-warning/80" />
-            <div className="size-3 rounded-full bg-success/80" />
-            <span className="ml-2 text-xs font-mono text-text-muted">sensorgrid-hq — live dashboard preview</span>
-          </div>
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
-            <div className="p-4 rounded-xl bg-surface border border-border">
-              <p className="text-xs text-text-muted">Total Devices</p>
-              <p className="text-2xl font-bold font-mono mt-1">8</p>
-              <p className="text-[10px] text-success mt-0.5">● 7 online, 1 degraded</p>
-            </div>
-            <div className="p-4 rounded-xl bg-surface border border-border">
-              <p className="text-xs text-text-muted">Active Alerts</p>
-              <p className="text-2xl font-bold font-mono mt-1 text-warning">2</p>
-              <p className="text-[10px] text-warning mt-0.5">Hysteresis guarded</p>
-            </div>
-            <div className="p-4 rounded-xl bg-surface border border-border">
-              <p className="text-xs text-text-muted">Automations Today</p>
-              <p className="text-2xl font-bold font-mono mt-1 text-primary">142</p>
-              <p className="text-[10px] text-text-muted mt-0.5">React Flow engine</p>
-            </div>
-            <div className="p-4 rounded-xl bg-surface border border-border">
-              <p className="text-xs text-text-muted">Telemetry Rate</p>
-              <p className="text-2xl font-bold font-mono mt-1 text-accent">0.2/s</p>
-              <p className="text-[10px] text-success mt-0.5">Cached & throttled</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Demo Scenario Picker */}
-      <section className="px-6 py-16 bg-surface border-y border-border">
-        <div className="max-w-4xl mx-auto flex flex-col items-center text-center">
-          <span className="text-xs font-mono text-accent uppercase tracking-widest mb-2">Interactive Preview</span>
-          <h2 className="text-2xl font-bold tracking-tight mb-6">Select Deployment Scenario</h2>
-          <div className="inline-flex flex-wrap justify-center gap-2 p-1.5 bg-background rounded-2xl border border-border shadow-inner">
-            {(['office', 'greenhouse', 'server'] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setScenario(s)}
-                className={`px-5 py-2.5 rounded-xl text-xs font-semibold capitalize transition-all ${
-                  scenario === s
-                    ? 'bg-primary text-primary-foreground shadow-md scale-[1.02]'
-                    : 'text-text-muted hover:text-foreground hover:bg-surface'
-                }`}
-              >
-                {s === 'office' && '🏢 Office Environment'}
-                {s === 'greenhouse' && '🌿 Greenhouse Monitor'}
-                {s === 'server' && '🖥️ Server Room Gateway'}
-              </button>
-            ))}
-          </div>
-          <div className="mt-6 p-6 rounded-2xl bg-card border border-border max-w-xl w-full text-left shadow-sm">
-            {scenario === 'office' && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold flex items-center gap-2"><Thermometer className="size-4 text-primary" /> Living Room ESP32</span>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-success/10 text-success border border-success/30">ONLINE</span>
-                </div>
-                <p className="text-xs text-text-muted">Environment temperature 24.2 °C, humidity 62%, pressure 1013 hPa. HVAC auto-regulated via React Flow automation.</p>
-              </div>
-            )}
-            {scenario === 'greenhouse' && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold flex items-center gap-2"><Cpu className="size-4 text-accent" /> Greenhouse Monitor</span>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-success/10 text-success border border-success/30">ONLINE</span>
-                </div>
-                <p className="text-xs text-text-muted">Soil moisture 45%, ambient temp 31.5 °C. Triggers irrigation fan automation when temp &gt; 30 °C for 10 min.</p>
-              </div>
-            )}
-            {scenario === 'server' && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold flex items-center gap-2"><Server className="size-4 text-warning" /> Server Room Gateway</span>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning/30">WARNING</span>
-                </div>
-                <p className="text-xs text-text-muted">Rack temperature 78.4 °F (Critical threshold &gt; 75). Active alarm dispatched via Webhook + Telegram channel.</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="px-6 py-28 max-w-6xl mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-bold tracking-tight">Built Without Compromise</h2>
-          <p className="text-text-muted mt-2">Every component designed to adhere strictly to production engineering specs.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <Card className="p-8 flex flex-col gap-4 border-border/80 bg-card hover:border-primary/50 transition-colors shadow-sm">
-            <div className="size-12 rounded-2xl bg-accent/20 text-accent flex items-center justify-center">
-              <Activity className="size-6" />
-            </div>
-            <h3 className="text-lg font-bold">Server-Sent Events (SSE)</h3>
-            <p className="text-sm text-text-muted leading-relaxed">
-              Unified SSE transport with single connection per tab, debounced query invalidation, and 5s edge caching on dashboard endpoints.
+            <p className="font-body text-base md:text-lg text-on-surface-variant max-w-2xl">
+              Self-hosted IoT device intelligence — realtime telemetry, automations, and alerts for your sensors.
             </p>
-          </Card>
-          <Card className="p-8 flex flex-col gap-4 border-border/80 bg-card hover:border-primary/50 transition-colors shadow-sm">
-            <div className="size-12 rounded-2xl bg-primary/20 text-primary flex items-center justify-center">
-              <Zap className="size-6" />
+
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+              <Link href="/app?demo=true" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary border border-primary hover:bg-primary/90 transition-colors">
+                <span className="text-sm font-medium">Try the live demo — no signup</span>
+              </Link>
+
+              <a href="https://github.com/razikuljoni/SensorGrid" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors">
+                <span className="text-sm font-medium">View on GitHub</span>
+              </a>
             </div>
-            <h3 className="text-lg font-bold">Visual Workflow Engine</h3>
-            <p className="text-sm text-text-muted leading-relaxed">
-              React Flow canvas supporting trigger-condition-action graphs, scenes, scheduled cron triggers, and group targeting.
-            </p>
-          </Card>
-          <Card className="p-8 flex flex-col gap-4 border-border/80 bg-card hover:border-primary/50 transition-colors shadow-sm">
-            <div className="size-12 rounded-2xl bg-success/20 text-success flex items-center justify-center">
-              <Shield className="size-6" />
+          </div>
+
+          {/* Dashboard Preview Mock */}
+          <div className="mt-12 bg-surface-container-low border border-outline-variant rounded-xl p-6 shadow-xl">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-outline-variant">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-critical" aria-hidden="true"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-warning" aria-hidden="true"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-online" aria-hidden="true"></span>
+                <span className="ml-2 font-mono text-xs text-on-surface-variant">http://192.168.1.10:3000/dashboard</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-online-container text-on-online-container border border-online/30 font-mono text-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-online" aria-hidden="true"></span>
+                SSE stream active · 128ms
+              </span>
             </div>
-            <h3 className="text-lg font-bold">Hardened Security & RBAC</h3>
-            <p className="text-sm text-text-muted leading-relaxed">
-              Organization-scoped Prisma queries, strict Zod request validation, security headers, and granular role enforcement.
-            </p>
-          </Card>
-        </div>
-      </section>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4">
+              <div className="lg:col-span-4 grid grid-cols-2 gap-3">
+                <div className="bg-surface-container border border-outline-variant rounded-lg p-4">
+                  <p className="text-xs font-medium text-on-surface-variant">Devices</p>
+                  <p className="font-mono text-2xl font-semibold text-on-surface tabular-nums mt-1">8</p>
+                  <p className="font-mono text-xs text-online tabular-nums mt-1">5 online</p>
+                </div>
+                <div className="bg-surface-container border border-outline-variant rounded-lg p-4">
+                  <p className="text-xs font-medium text-on-surface-variant">Telemetry pts</p>
+                  <p className="font-mono text-2xl font-semibold text-accent tabular-nums mt-1">19,225</p>
+                  <p className="font-mono text-xs text-on-surface-variant tabular-nums mt-1">Last 24h</p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-surface-container border border-outline-variant rounded-lg p-4 flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-on-surface">Live Telemetry Stream</span>
+                  <span className="font-mono text-xs text-accent tabular-nums">CH1 Temp · CH2 CO2</span>
+                </div>
+                <svg viewBox="0 0 420 130" className="w-full h-32 mt-2" role="img" aria-label="Live telemetry preview chart">
+                  <line x1="0" y1="30" x2="420" y2="30" stroke="#1E293B" strokeWidth="1"></line>
+                  <line x1="0" y1="65" x2="420" y2="65" stroke="#1E293B" strokeWidth="1"></line>
+                  <line x1="0" y1="100" x2="420" y2="100" stroke="#1E293B" strokeWidth="1"></line>
+                  <polyline fill="none" stroke="#06B6D4" strokeWidth="2" points="0,88 45,84 90,78 135,80 180,68 225,62 270,55 315,59 360,48 420,42"></polyline>
+                </svg>
+              </div>
+
+              <div className="lg:col-span-3 bg-surface-container border border-outline-variant rounded-lg p-4 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-on-surface-variant">Active Nodes</span>
+                  <span className="font-mono text-xs text-critical tabular-nums">2 alarms</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-outline-variant">
+                  <span className="text-xs text-on-surface">Living Room ESP32</span>
+                  <span className="font-mono text-xs text-online tabular-nums">24.2 °C</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features Grid */}
+        <section id="features" className="max-w-7xl mx-auto px-6 py-12 border-t border-outline-variant">
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold text-on-surface">Features</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Realtime telemetry</h3>
+              <p className="text-xs text-on-surface-variant">Sub-second Server-Sent Events stream temperature, humidity, CO2, and power readings.</p>
+            </article>
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Visual automation builder</h3>
+              <p className="text-xs text-on-surface-variant">Compose threshold triggers, duration windows, and multi-target actions on a node graph.</p>
+            </article>
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Smart alerts</h3>
+              <p className="text-xs text-on-surface-variant">Deduplicated per device and metric type with quiet hours and webhook dispatch.</p>
+            </article>
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Digital twins</h3>
+              <p className="text-xs text-on-surface-variant">Maintain a live desired-versus-reported state shadow for every ESP32 and Raspberry Pi node.</p>
+            </article>
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Energy costs</h3>
+              <p className="text-xs text-on-surface-variant">Track per-device kilowatt-hour consumption against local time-of-use tariffs.</p>
+            </article>
+            <article className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-3">
+              <h3 className="text-base font-semibold text-on-surface">Local-first privacy</h3>
+              <p className="text-xs text-on-surface-variant">Runs on your own Docker host or mini-PC with SQLite or PostgreSQL. Zero cloud dependency.</p>
+            </article>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section className="max-w-7xl mx-auto px-6 py-12 border-t border-outline-variant">
+          <h2 className="text-xl font-semibold text-on-surface mb-6">How it works</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-surface-container border border-outline-variant rounded-xl p-6">
+              <p className="text-sm font-semibold text-on-surface">1. Connect devices</p>
+              <p className="text-xs text-on-surface-variant mt-1">Flash ESP32 or point MQTT / HTTP agents to your local endpoint.</p>
+            </div>
+            <div className="bg-surface-container border border-outline-variant rounded-xl p-6">
+              <p className="text-sm font-semibold text-on-surface">2. Watch live</p>
+              <p className="text-xs text-on-surface-variant mt-1">Inspect tabular metrics, signal strength, and time-series charts.</p>
+            </div>
+            <div className="bg-surface-container border border-outline-variant rounded-xl p-6">
+              <p className="text-sm font-semibold text-on-surface">3. Automate</p>
+              <p className="text-xs text-on-surface-variant mt-1">Trigger fans, relays, scenes, and alerts locally in milliseconds.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Demo Scenario Picker */}
+        <section id="demo" className="max-w-7xl mx-auto px-6 py-12 border-t border-outline-variant">
+          <h2 className="text-xl font-semibold text-on-surface mb-6">Demo scenarios</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link href="/app?demo=true" className="bg-surface-container-low border border-outline-variant hover:border-primary rounded-xl p-6 flex flex-col gap-2">
+              <h3 className="text-sm font-semibold text-on-surface">Office — 8 sensors</h3>
+              <p className="text-xs text-on-surface-variant">Multi-room climate, CO2, lux, and energy metering.</p>
+            </Link>
+            <Link href="/app?demo=true" className="bg-surface-container-low border border-outline-variant hover:border-primary rounded-xl p-6 flex flex-col gap-2">
+              <h3 className="text-sm font-semibold text-on-surface">Greenhouse</h3>
+              <p className="text-xs text-on-surface-variant">Soil moisture, canopy humidity, exhaust fan relays.</p>
+            </Link>
+            <Link href="/app?demo=true" className="bg-surface-container-low border border-outline-variant hover:border-primary rounded-xl p-6 flex flex-col gap-2">
+              <h3 className="text-sm font-semibold text-on-surface">Server Room</h3>
+              <p className="text-xs text-on-surface-variant">Rack intake thermistors, UPS load draw, door contact.</p>
+            </Link>
+          </div>
+        </section>
+
+        {/* Architecture & Privacy */}
+        <section id="architecture" className="max-w-7xl mx-auto px-6 pb-16 border-t border-outline-variant pt-12">
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono text-on-surface-variant">Stack:</span>
+              <span className="px-2.5 py-1 rounded bg-surface-container font-mono text-xs">Next.js</span>
+              <span className="px-2.5 py-1 rounded bg-surface-container font-mono text-xs">Prisma</span>
+              <span className="px-2.5 py-1 rounded bg-surface-container font-mono text-xs text-accent">SSE</span>
+              <span className="px-2.5 py-1 rounded bg-surface-container font-mono text-xs">ESP32</span>
+            </div>
+            <p className="text-sm text-on-surface">No cloud, no account, data never leaves your network</p>
+          </div>
+        </section>
+      </main>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-border bg-surface px-6 lg:px-12 py-10 text-xs text-text-muted flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Wifi className="size-4 text-success" />
+      <footer id="github" className="border-t border-outline-variant bg-surface-container-lowest py-6 px-6">
+        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs text-on-surface-variant">
           <span>SensorGrid · Connect. Observe. Automate.</span>
-        </div>
-        <div className="flex items-center gap-6">
-          <Link href="/login" className="hover:text-foreground">Sign In</Link>
-          <Link href="/app?demo=true" className="hover:text-foreground">Live Demo</Link>
-          <a href="https://github.com/razikuljoni/SensorGrid" target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub</a>
-          <span>MIT License</span>
+          <div className="flex gap-6">
+            <Link href="/app?demo=true" className="hover:text-on-surface">Live Demo</Link>
+            <a href="https://github.com/razikuljoni/SensorGrid" target="_blank" rel="noreferrer" className="hover:text-on-surface">GitHub</a>
+            <span>Built with Next.js</span>
+          </div>
         </div>
       </footer>
     </div>
