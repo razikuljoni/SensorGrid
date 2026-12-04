@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRealtimeSocket } from '@/lib/realtime';
-import type { ServerSocketEvent, NotificationDTO, DeviceDTO } from '@/lib/types';
+import type { NotificationDTO, DeviceDTO } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
 export const qk = {
@@ -34,6 +34,7 @@ export function useDashboard() {
       if (!r.ok) throw new Error('Failed to load dashboard');
       return r.json();
     },
+    staleTime: 10000,
     refetchInterval: 10000,
   });
 }
