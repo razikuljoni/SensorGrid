@@ -109,5 +109,9 @@ export async function GET() {
       triggeredAt: a.triggeredAt.toISOString(),
       device: a.device ? { id: a.device.id, name: a.device.name } : null,
     })),
+  }, {
+    headers: {
+      'Cache-Control': 'private, max-age=5, stale-while-revalidate=10',
+    },
   });
 }
