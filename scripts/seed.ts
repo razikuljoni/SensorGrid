@@ -3,7 +3,7 @@
 // automations, alert rules, and an initial activity log.
 // Run with: bun run scripts/seed.ts
 
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 
 const db = new PrismaClient();
@@ -48,7 +48,7 @@ interface DeviceSeed {
   twinDesired: Record<string, unknown>;
   twinReported: Record<string, unknown>;
   twinVersion?: number;
-  credential: { username: string; password: string; clientId: string };
+  credential: { username: string; clientId: string };
 }
 
 const DEVICES: DeviceSeed[] = [
@@ -82,7 +82,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { fan: false, led: false, brightness: 60, temperature: 24.2 },
     credential: {
       username: 'dev-living-esp32',
-      password: 'nx_live_9f3a',
       clientId: 'dev-living-esp32',
     },
   },
@@ -114,7 +113,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { vent: true, threshold: 800, temperature: 25.6 },
     credential: {
       username: 'dev-kitchen-rpi',
-      password: 'nx_kitchen_7c2e',
       clientId: 'dev-kitchen-rpi',
     },
   },
@@ -141,7 +139,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { pump: false, fan: false, temperature: 28.9 },
     credential: {
       username: 'dev-greenhouse-esp',
-      password: 'nx_green_b8d1',
       clientId: 'dev-greenhouse-esp',
     },
   },
@@ -173,7 +170,6 @@ const DEVICES: DeviceSeed[] = [
     twinVersion: 42,
     credential: {
       username: 'dev-bedroom-esp',
-      password: 'nx_bed_2a5f',
       clientId: 'dev-bedroom-esp',
     },
   },
@@ -198,7 +194,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { outlet1: true, outlet2: false, outlet3: true, power: 142.3 },
     credential: {
       username: 'dev-office-arduino',
-      password: 'nx_office_4d9c',
       clientId: 'dev-office-arduino',
     },
   },
@@ -220,7 +215,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { door: 'open', lastPosition: 'open' },
     credential: {
       username: 'dev-garage-generic',
-      password: 'nx_garage_e7f3',
       clientId: 'dev-garage-generic',
     },
   },
@@ -253,7 +247,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { alarm: true, cooldown: 'max', temperature: 67.4 },
     credential: {
       username: 'dev-server-gateway',
-      password: 'nx_server_a1b2',
       clientId: 'dev-server-gateway',
     },
   },
@@ -277,7 +270,6 @@ const DEVICES: DeviceSeed[] = [
     twinReported: { sensitivity: 'medium', motion: false },
     credential: {
       username: 'dev-living-presence',
-      password: 'nx_presence_8e4d',
       clientId: 'dev-living-presence',
     },
   },
@@ -410,17 +402,18 @@ async function main() {
       },
     });
 
+    const credentialHash = `sha256:${createHash('sha256').update(randomBytes(32)).digest('hex')}`;
     await db.deviceCredential.upsert({
       where: { deviceId: seed.id },
       update: {
         username: seed.credential.username,
-        password: seed.credential.password,
+        password: credentialHash,
         clientId: seed.credential.clientId,
       },
       create: {
         deviceId: seed.id,
         username: seed.credential.username,
-        password: seed.credential.password,
+        password: credentialHash,
         clientId: seed.credential.clientId,
       },
     });
@@ -977,7 +970,9 @@ async function main() {
         targetName: a.targetName,
         metadata: JSON.stringify(a.metadata),
         ipAddress: '10.0.1.12',
-        createdAt: new Date(Date.now() - ((a as { minutesAgo?: number }).minutesAgo ?? (i + 1) * 7) * 60_000),
+        createdAt: new Date(
+          Date.now() - ((a as { minutesAgo?: number }).minutesAgo ?? (i + 1) * 7) * 60_000
+        ),
       },
     });
   }
@@ -1013,12 +1008,194 @@ async function main() {
     },
   });
 
+  // Demo developer credentials. Plaintexts are generated at seed time and
+  // never printed or stored — only SHA-256 hashes land in the database, so
+  // the Developer screen shows masked keys exactly like production. The
+  // forced last-four suffixes match the design mock.
+  const demoKey = (prefix: string, lastFour: string) => {
+    const plaintext = `${prefix}_${randomBytes(21).toString('base64url')}${lastFour}`;
+    return {
+      prefix,
+      lastFour,
+      keyHash: createHash('sha256').update(plaintext).digest('hex'),
+    };
+  };
+  const DEMO_API_KEYS = [
+    {
+      id: 'key-grafana',
+      name: 'Grafana datasource',
+      environment: 'live',
+      scopes: ['telemetry:read'],
+      lastFour: '4f2a',
+      createdDaysAgo: 14,
+      lastUsedMinutesAgo: 12,
+    },
+    {
+      id: 'key-home-bridge',
+      name: 'Home automation bridge',
+      environment: 'live',
+      scopes: ['devices:read', 'commands:write'],
+      lastFour: '91bc',
+      createdDaysAgo: 30,
+      lastUsedMinutesAgo: 60,
+    },
+    {
+      id: 'key-ci-smoke',
+      name: 'CI smoke test',
+      environment: 'test',
+      scopes: ['telemetry:read'],
+      lastFour: '77e0',
+      createdDaysAgo: 42,
+      lastUsedMinutesAgo: null,
+    },
+  ];
+  for (const key of DEMO_API_KEYS) {
+    const generated = demoKey(key.environment === 'test' ? 'sg_test' : 'sg_live', key.lastFour);
+    const fields = {
+      organizationId: org.id,
+      createdById: user.id,
+      name: key.name,
+      environment: key.environment,
+      scopes: JSON.stringify(key.scopes),
+      lastUsedAt:
+        key.lastUsedMinutesAgo === null
+          ? null
+          : new Date(Date.now() - key.lastUsedMinutesAgo * 60_000),
+      createdAt: new Date(Date.now() - key.createdDaysAgo * 86_400_000),
+    };
+    await db.apiKey.upsert({
+      where: { id: key.id },
+      update: fields,
+      create: { id: key.id, ...fields, ...generated },
+    });
+  }
+
+  const demoSecret = () => {
+    const plaintext = `whsec_${randomBytes(24).toString('base64url')}`;
+    return {
+      secretHash: createHash('sha256').update(plaintext).digest('hex'),
+      secretLastFour: plaintext.slice(-4),
+    };
+  };
+  const DEMO_WEBHOOKS = [
+    {
+      id: 'hook-example',
+      url: 'https://hooks.example.com/sensorgrid',
+      description: 'Alerts and device presence',
+      events: ['alert.triggered', 'device.offline'],
+      lastDeliveryMinutesAgo: 48,
+    },
+    {
+      id: 'hook-ingest',
+      url: 'https://api.example.org/ingest',
+      description: 'Automation audit sink',
+      events: ['automation.executed'],
+      lastDeliveryMinutesAgo: 9,
+    },
+  ];
+  for (const hook of DEMO_WEBHOOKS) {
+    const fields = {
+      organizationId: org.id,
+      createdById: user.id,
+      url: hook.url,
+      description: hook.description,
+      events: JSON.stringify(hook.events),
+      enabled: true,
+      lastDeliveryAt: new Date(Date.now() - hook.lastDeliveryMinutesAgo * 60_000),
+    };
+    await db.webhook.upsert({
+      where: { id: hook.id },
+      update: fields,
+      create: { id: hook.id, ...fields, ...demoSecret() },
+    });
+  }
+
+  // Delivery log: one healthy delivery, one mid-retry (next attempt in the
+  // future so opening the screen does not fire it), one older failure.
+  const demoDelivery = (
+    id: string,
+    webhookId: string,
+    event: string,
+    data: Record<string, unknown>
+  ) =>
+    JSON.stringify({
+      id,
+      event,
+      createdAt: new Date().toISOString(),
+      organizationId: org.id,
+      data,
+    });
+  const DEMO_DELIVERIES = [
+    {
+      id: 'delivery-demo-alert',
+      webhookId: 'hook-example',
+      event: 'alert.triggered',
+      status: 'DELIVERED',
+      attempt: 1,
+      responseStatus: 200,
+      error: null,
+      durationMs: 184,
+      minutesAgo: 48,
+      nextRetryAt: null,
+      data: { ruleName: 'Critical Server Temp', severity: 'CRITICAL', value: 67.4 },
+    },
+    {
+      id: 'delivery-demo-retry',
+      webhookId: 'hook-ingest',
+      event: 'automation.executed',
+      status: 'RETRYING',
+      attempt: 3,
+      responseStatus: 500,
+      error: 'Endpoint returned 500',
+      durationMs: 412,
+      minutesAgo: 9,
+      nextRetryAt: new Date(Date.now() + 30 * 60_000),
+      data: { automationName: 'Smart Cooling', status: 'COMPLETED' },
+    },
+    {
+      id: 'delivery-demo-test',
+      webhookId: 'hook-example',
+      event: 'webhook.test',
+      status: 'DELIVERED',
+      attempt: 1,
+      responseStatus: 200,
+      error: null,
+      durationMs: 96,
+      minutesAgo: 60 * 26,
+      nextRetryAt: null,
+      data: { message: 'SensorGrid test ping — your endpoint is wired up.' },
+    },
+  ];
+  for (const delivery of DEMO_DELIVERIES) {
+    const at = new Date(Date.now() - delivery.minutesAgo * 60_000);
+    const fields = {
+      webhookId: delivery.webhookId,
+      event: delivery.event,
+      payload: demoDelivery(delivery.id, delivery.webhookId, delivery.event, delivery.data),
+      status: delivery.status,
+      attempt: delivery.attempt,
+      maxAttempts: 5,
+      responseStatus: delivery.responseStatus,
+      error: delivery.error,
+      durationMs: delivery.durationMs,
+      nextRetryAt: delivery.nextRetryAt,
+      deliveredAt: delivery.status === 'DELIVERED' ? at : null,
+      createdAt: at,
+    };
+    await db.webhookDelivery.upsert({
+      where: { id: delivery.id },
+      update: fields,
+      create: { id: delivery.id, ...fields },
+    });
+  }
+
   console.log('Seed complete.');
   console.log(`  Organization: ${org.name} (${org.slug})`);
   console.log(`  User: ${user.email}`);
   console.log('  Members: 4 (owner + admin/engineer/viewer) · 1 pending invitation');
   console.log(`  Locations: ${LOCATIONS.length}`);
   console.log(`  Devices: ${DEVICES.length}`);
+  console.log('  Developer: 3 API keys (masked) · 2 webhooks · 3 deliveries');
 }
 
 main()

@@ -15,6 +15,7 @@ import {
   Activity,
   AlertTriangle,
   Bell,
+  Braces,
   Cpu,
   Gauge,
   LayoutDashboard,
@@ -72,6 +73,13 @@ const JUMPS: JumpItem[] = [
     hint: 'Send device commands',
     view: 'command-console',
     icon: Terminal,
+  },
+  {
+    id: 'developer',
+    label: 'Developer',
+    hint: 'API keys & webhooks',
+    view: 'developer',
+    icon: Braces,
   },
   { id: 'members', label: 'Members', hint: 'People & roles', view: 'members', icon: Users },
   {

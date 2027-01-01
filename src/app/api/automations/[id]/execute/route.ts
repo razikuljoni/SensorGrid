@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { ok, error, DEMO_ORG_ID } from '@/lib/api';
+import { emitWebhookEvent } from '@/lib/developer-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,13 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
       targetName: automation.name,
       metadata: JSON.stringify({ source: 'manual' }),
     },
+  });
+  await emitWebhookEvent(DEMO_ORG_ID, 'automation.executed', {
+    automationId: automation.id,
+    automationName: automation.name,
+    executionId: exec.id,
+    status: exec.status,
+    trigger: { source: 'manual' },
   });
   return ok({
     execution: {
