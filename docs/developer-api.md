@@ -14,13 +14,13 @@ curl https://your-sensorgrid.example/api/devices \
   -H "Authorization: Bearer sg_live_…"
 ```
 
-| Scope                | Grants                                      |
-| -------------------- | ------------------------------------------- |
-| `devices:read`       | List and inspect devices                    |
-| `telemetry:read`     | Read telemetry series                       |
-| `alerts:read`        | Read alert rules and events                 |
-| `commands:write`     | Send device commands                        |
-| `automations:execute`| Trigger automations                         |
+| Scope                 | Grants                      |
+| --------------------- | --------------------------- |
+| `devices:read`        | List and inspect devices    |
+| `telemetry:read`      | Read telemetry series       |
+| `alerts:read`         | Read alert rules and events |
+| `commands:write`      | Send device commands        |
+| `automations:execute` | Trigger automations         |
 
 A request carrying an `Authorization: Bearer sg_…` header is authenticated as
 that key: revoked/expired keys get `401`, a missing scope gets `403`, and
@@ -92,18 +92,22 @@ between check and connect (TOCTOU). Pinning the validated IP is future work.
 This feature adds three tables (`ApiKey`, `Webhook`, `WebhookDelivery`) —
 additive only, no changes to existing tables.
 
-- **Existing install created with `db push`** (no migration history): run
-  `pnpm exec prisma migrate deploy`. The single shipped migration only
-  creates the new tables, so it applies cleanly on top of a pushed schema.
-- **Already ran `db push` after updating**: the tables exist, so mark the
-  migration applied instead:
-  `pnpm exec prisma migrate resolve --applied 20270101120000_developer_api_keys_webhooks`
-- **Fresh install**: `pnpm exec prisma migrate deploy` will not create the
-  rest of the schema (there is no baseline migration yet) — use
-  `pnpm run db:push` for first-time setup, then the resolve command above.
+- **Existing install created with `db push`** (no migration history):
+  `prisma migrate deploy` refuses a non-empty database without a baseline
+  (P3005), so apply the SQL directly, then record it:
+  ```bash
+  pnpm exec prisma db execute --schema prisma/schema.prisma \
+    --file prisma/migrations/20270101120000_developer_api_keys_webhooks/migration.sql
+  pnpm exec prisma migrate resolve --applied 20270101120000_developer_api_keys_webhooks
+  ```
+- **Already ran `db push` after updating**: the tables exist, so skip the
+  SQL and run only the `migrate resolve --applied …` command above.
+- **Fresh install**: there is no baseline migration for the rest of the
+  schema yet — use `pnpm run db:push` for first-time setup, then the
+  resolve command above.
 
-Pick one path; running both `db push` and `migrate deploy` for the same
-change is what the resolve command exists to reconcile.
+Pick one path; running both `db push` and the migration SQL for the same
+change will fail on the already-existing tables.
 
 ### Device credentials
 
