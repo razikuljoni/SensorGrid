@@ -131,9 +131,10 @@ const DEVICES: DeviceSeed[] = [
       { key: 'humidity', label: 'Humidity', unit: '%', dataType: 'number', min: 0, max: 100 },
       { key: 'pressure', label: 'Pressure', unit: 'hPa', dataType: 'number', min: 900, max: 1100 },
       { key: 'light', label: 'Light', unit: 'lux', dataType: 'number', min: 0, max: 2000 },
+      { key: 'power', label: 'Power', unit: 'W', dataType: 'number', min: 0, max: 500 },
     ],
     twinDesired: { fan: false, led: false, brightness: 60 },
-    twinReported: { fan: false, led: false, brightness: 60, temperature: 24.2 },
+    twinReported: { fan: false, led: false, brightness: 60, temperature: 24.2, power: 9.6 },
     credential: {
       username: 'dev-living-esp32',
       clientId: 'dev-living-esp32',
@@ -163,9 +164,10 @@ const DEVICES: DeviceSeed[] = [
       },
       { key: 'humidity', label: 'Humidity', unit: '%', dataType: 'number', min: 0, max: 100 },
       { key: 'co2', label: 'CO2', unit: 'ppm', dataType: 'number', min: 300, max: 3000 },
+      { key: 'power', label: 'Power', unit: 'W', dataType: 'number', min: 0, max: 1000 },
     ],
     twinDesired: { vent: true, threshold: 800 },
-    twinReported: { vent: true, threshold: 800, temperature: 25.6 },
+    twinReported: { vent: true, threshold: 800, temperature: 25.6, power: 14.8 },
     credential: {
       username: 'dev-kitchen-rpi',
       clientId: 'dev-kitchen-rpi',
@@ -302,9 +304,10 @@ const DEVICES: DeviceSeed[] = [
       },
       { key: 'humidity', label: 'Humidity', unit: '%', dataType: 'number', min: 0, max: 100 },
       { key: 'voltage', label: 'Voltage', unit: 'V', dataType: 'number', min: 200, max: 250 },
+      { key: 'power', label: 'Power', unit: 'W', dataType: 'number', min: 0, max: 2000 },
     ],
     twinDesired: { alarm: true, cooldown: 'max' },
-    twinReported: { alarm: true, cooldown: 'max', temperature: 67.4 },
+    twinReported: { alarm: true, cooldown: 'max', temperature: 67.4, power: 36.2 },
     credential: {
       username: 'dev-server-gateway',
       clientId: 'dev-server-gateway',
@@ -352,8 +355,25 @@ async function main() {
   const org = await db.organization.upsert({
     where: { slug: ORG_SLUG },
     update: { name: 'SensorGrid HQ', plan: 'PRO' },
-    create: { id: 'org-sensorgrid-hq', name: 'SensorGrid HQ', slug: ORG_SLUG, plan: 'PRO' },
+    create: {
+      id: 'org-sensorgrid-hq',
+      name: 'SensorGrid HQ',
+      slug: ORG_SLUG,
+      plan: 'PRO',
+      // Energy design tariff: ৳12.50/kWh, Dhaka local days.
+      energyTariffPerKwh: 12.5,
+      energyCurrency: 'BDT',
+      timezone: 'Asia/Dhaka',
+    },
   });
+  // A tariff saved in the UI survives re-seeds; only fill the demo default
+  // when none was ever saved (e.g. a database migrated before this field).
+  if (org.energyTariffPerKwh === null) {
+    await db.organization.update({
+      where: { id: org.id },
+      data: { energyTariffPerKwh: 12.5, energyCurrency: 'BDT', timezone: 'Asia/Dhaka' },
+    });
+  }
 
   const user = await db.user.upsert({
     where: { email: DEMO_USER_EMAIL },
@@ -549,11 +569,48 @@ async function main() {
     }
   }
 
-  // Seed 7d telemetry history at 30-minute intervals so Reports exports
-  // (7d telemetry aggregates, 30d alerts, monthly energy) have real data.
-  console.log('  Generating 7d telemetry history...');
+  // Seed telemetry history at 30-minute intervals: 7d for every numeric
+  // sensor (Reports exports, aggregates) and 62d for power sensors, so the
+  // Energy screen's Today / 7d / 30d windows — and their equal-duration
+  // previous windows — all integrate real seeded samples.
+  console.log('  Generating telemetry history (7d, power 62d)...');
   const now = Date.now();
   const halfHour = 30 * 60 * 1000;
+
+  // Per-device power load profiles in watts, by Asia/Dhaka local hour
+  // (UTC+6, no DST). Sized so 7d totals land near the Energy design:
+  // Office Power Strip biggest, then Server Room Gateway (flat 24/7 load),
+  // Kitchen Raspberry Pi, Living Room ESP32. A deterministic per-day factor
+  // keeps the daily bars from repeating identically.
+  const powerProfileWatts = (deviceId: string, ts: Date): number => {
+    const local = new Date(ts.getTime() + 6 * 3_600_000);
+    const hour = local.getUTCHours();
+    const weekday = local.getUTCDay(); // 5=Fri, 6=Sat (Dhaka weekend)
+    const dayKey = `${deviceId}|${local.toISOString().slice(0, 10)}`;
+    let hash = 0;
+    for (const ch of dayKey) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
+    const dayFactor = 0.85 + (hash / 997) * 0.3;
+    let watts: number;
+    switch (deviceId) {
+      case 'dev-office-arduino':
+        watts = hour >= 9 && hour <= 18 ? 95 : hour >= 19 && hour <= 22 ? 65 : hour <= 6 ? 20 : 45;
+        if (weekday === 5 || weekday === 6) watts *= hour >= 9 && hour <= 18 ? 0.55 : 0.85;
+        break;
+      case 'dev-server-gateway':
+        watts = 36 + Math.sin((hour / 24) * Math.PI * 2) * 4;
+        break;
+      case 'dev-kitchen-rpi':
+        watts = hour >= 7 && hour <= 9 ? 28 : hour >= 18 && hour <= 22 ? 24 : hour <= 6 ? 7 : 16;
+        break;
+      case 'dev-living-esp32':
+        watts = hour >= 18 && hour <= 23 ? 20 : hour >= 7 && hour <= 17 ? 10 : 4;
+        break;
+      default:
+        watts = 50;
+    }
+    return watts * dayFactor;
+  };
+
   const telemetryRows: Array<{
     deviceId: string;
     sensorId: string;
@@ -590,28 +647,23 @@ async function main() {
                             ? 230
                             : sensor.key === 'current'
                               ? 2.4
-                              : sensor.key === 'power'
-                                ? 140
-                                : 0;
-      for (let i = 7 * 48; i >= 0; i--) {
+                              : 0;
+      const historyDays = sensor.key === 'power' ? 62 : 7;
+      for (let i = historyDays * 48; i >= 0; i--) {
         const ts = new Date(now - i * halfHour);
         const hourOfDay = ts.getHours();
         const dailySwing =
           sensor.key === 'temperature'
             ? Math.sin((hourOfDay / 24) * Math.PI * 2 - Math.PI / 2) * 4
-            : sensor.key === 'power'
-              ? // Office load: busy by day, idle overnight — energy integration
-                // then yields a believable kWh curve instead of a flat line.
-                hourOfDay >= 9 && hourOfDay <= 18
-                ? 160
-                : hourOfDay >= 19 && hourOfDay <= 22
-                  ? 60
-                  : -95
-              : sensor.key === 'light'
-                ? Math.max(0, Math.sin(((hourOfDay - 6) / 12) * Math.PI)) * 500 - 200
-                : 0;
+            : sensor.key === 'light'
+              ? Math.max(0, Math.sin(((hourOfDay - 6) / 12) * Math.PI)) * 500 - 200
+              : 0;
         const noise = (Math.random() - 0.5) * (sensor.key === 'light' ? 100 : 2);
-        const value = Math.max(0, Math.round((baseValue + dailySwing + noise) * 100) / 100);
+        const rawValue =
+          sensor.key === 'power'
+            ? powerProfileWatts(device.id, ts) + (Math.random() - 0.5) * 3
+            : baseValue + dailySwing + noise;
+        const value = Math.max(0, Math.round(rawValue * 100) / 100);
         const quality = Math.random() > 0.97 ? 'ESTIMATED' : 'GOOD';
         telemetryRows.push({
           deviceId: device.id,

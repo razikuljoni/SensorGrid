@@ -128,7 +128,17 @@ async function tickTelemetryAndEngine(now: number) {
                             : sensor.key === 'current'
                               ? 2.4
                               : sensor.key === 'power'
-                                ? 140
+                                ? // Per-device load, matching the seed profiles
+                                  // so live draw agrees with Energy history.
+                                  device.id === 'dev-office-arduino'
+                                  ? 72
+                                  : device.id === 'dev-server-gateway'
+                                    ? 36
+                                    : device.id === 'dev-kitchen-rpi'
+                                      ? 16
+                                      : device.id === 'dev-living-esp32'
+                                        ? 11
+                                        : 50
                                 : 0;
 
       const amplitude =
@@ -149,7 +159,7 @@ async function tickTelemetryAndEngine(now: number) {
                       : sensor.key === 'current'
                         ? 0.6
                         : sensor.key === 'power'
-                          ? 30
+                          ? Math.max(2, base * 0.25)
                           : 1;
 
       const period = sensor.key === 'light' ? 24 : 12;
