@@ -4,6 +4,7 @@
 // Writes events to RealtimeEvent outbox for SSE streaming.
 
 import { db } from '@/lib/db';
+import { emitWebhookEvent } from '@/lib/developer-server';
 import type {
   ServerSocketEvent,
   TelemetryQuality,
@@ -100,26 +101,45 @@ async function tickTelemetryAndEngine(now: number) {
     const numericSensors = device.sensors.filter((s) => s.dataType === 'number');
 
     for (const sensor of numericSensors) {
+      // Per-device story overrides, matching the seed: the server room
+      // runs hot (its CRITICAL status/alert), greenhouse soil is dry-ish,
+      // kitchen CO2 is elevated.
       const base =
-        sensor.key === 'temperature'
-          ? 24
-          : sensor.key === 'humidity'
-            ? 55
-            : sensor.key === 'pressure'
-              ? 1013
-              : sensor.key === 'light'
-                ? 350
-                : sensor.key === 'co2'
-                  ? 600
-                  : sensor.key === 'soil'
-                    ? 45
-                    : sensor.key === 'voltage'
-                      ? 230
-                      : sensor.key === 'current'
-                        ? 2.4
-                        : sensor.key === 'power'
-                          ? 140
-                          : 0;
+        device.id === 'dev-server-gateway' && sensor.key === 'temperature'
+          ? 63
+          : device.id === 'dev-greenhouse-esp' && sensor.key === 'soil'
+            ? 34
+            : device.id === 'dev-kitchen-rpi' && sensor.key === 'co2'
+              ? 700
+              : sensor.key === 'temperature'
+                ? 24
+                : sensor.key === 'humidity'
+                  ? 55
+                  : sensor.key === 'pressure'
+                    ? 1013
+                    : sensor.key === 'light'
+                      ? 350
+                      : sensor.key === 'co2'
+                        ? 600
+                        : sensor.key === 'soil'
+                          ? 45
+                          : sensor.key === 'voltage'
+                            ? 230
+                            : sensor.key === 'current'
+                              ? 2.4
+                              : sensor.key === 'power'
+                                ? // Per-device load, matching the seed profiles
+                                  // so live draw agrees with Energy history.
+                                  device.id === 'dev-office-arduino'
+                                  ? 72
+                                  : device.id === 'dev-server-gateway'
+                                    ? 36
+                                    : device.id === 'dev-kitchen-rpi'
+                                      ? 16
+                                      : device.id === 'dev-living-esp32'
+                                        ? 11
+                                        : 50
+                                : 0;
 
       const amplitude =
         sensor.key === 'temperature'
@@ -139,7 +159,7 @@ async function tickTelemetryAndEngine(now: number) {
                       : sensor.key === 'current'
                         ? 0.6
                         : sensor.key === 'power'
-                          ? 30
+                          ? Math.max(2, base * 0.25)
                           : 1;
 
       const period = sensor.key === 'light' ? 24 : 12;
@@ -171,12 +191,11 @@ async function tickTelemetryAndEngine(now: number) {
       if (twin) {
         const reported = safeParse<Record<string, unknown>>(twin.reported, {});
         reported[sensor.key] = value;
+        // Reported telemetry only — twin version tracks desired-state
+        // revisions, so a sensor tick must not increment it.
         await db.deviceTwin.update({
           where: { deviceId: device.id },
-          data: {
-            reported: JSON.stringify(reported),
-            version: { increment: 1 },
-          },
+          data: { reported: JSON.stringify(reported) },
         });
       }
 
@@ -225,6 +244,7 @@ async function tickDeviceHealth(now: number) {
         timestamp: nowISO(),
       });
       await audit('device.offline', 'DEVICE', d.name, { deviceId: d.id });
+      await emitWebhookEvent(ORG_ID, 'device.offline', { deviceId: d.id, deviceName: d.name });
       await evaluateOfflineAutomations(d.id, d.name);
     } else if (sinceSeen <= STALE_MS && d.status === 'OFFLINE') {
       newStatus = 'ONLINE';
@@ -236,6 +256,7 @@ async function tickDeviceHealth(now: number) {
         timestamp: nowISO(),
       });
       await audit('device.online', 'DEVICE', d.name, { deviceId: d.id });
+      await emitWebhookEvent(ORG_ID, 'device.online', { deviceId: d.id, deviceName: d.name });
     }
 
     let newBattery = d.battery;
@@ -333,6 +354,16 @@ async function evaluateAlerts(deviceId: string, sensorKey: string, value: number
       value,
       threshold: rule.threshold,
     });
+    await emitWebhookEvent(ORG_ID, 'alert.triggered', {
+      alertEventId: evt.id,
+      ruleName: rule.name,
+      severity: rule.severity,
+      deviceId,
+      sensorKey,
+      value,
+      threshold: rule.threshold,
+      message: evt.message,
+    });
   }
 }
 
@@ -403,6 +434,26 @@ async function evaluateAutomations(deviceId: string, sensorKey: string, value: n
               level: 'info',
               message: `Action: sent command to ${targetDeviceId}: ${JSON.stringify(payload)}`,
             });
+          } else if (node.type === 'action' && node.data.kind === 'apply_scene') {
+            const cfg = node.data.config;
+            const sceneId = String(cfg.sceneId ?? '');
+            // Dynamic import: scenes-server uses executeCommand from here,
+            // so a static import would be a module cycle.
+            const { applyScene } = await import('@/lib/scenes-server');
+            const result = sceneId
+              ? await applyScene(sceneId, ORG_ID, {
+                  actorId: null,
+                  actorName: `Automation \u00b7 ${auto.name}`,
+                  source: 'automation',
+                })
+              : null;
+            logs.push({
+              ts: nowISO(),
+              level: result ? 'info' : 'warn',
+              message: result
+                ? `Action: applied scene "${result.scene.name}" (${result.results.length} devices, ${result.pendingCount} actions pending confirmation)`
+                : `Action: scene ${sceneId || '(unset)'} not found \u2014 nothing applied`,
+            });
           } else if (node.type === 'notification' && node.data.kind === 'notify') {
             const cfg = node.data.config;
             const notif = await db.notification.create({
@@ -464,6 +515,13 @@ async function evaluateAutomations(deviceId: string, sensorKey: string, value: n
       },
     });
     await audit('automation.execute', 'AUTOMATION', auto.name, { deviceId, sensorKey, value });
+    await emitWebhookEvent(ORG_ID, 'automation.executed', {
+      automationId: auto.id,
+      automationName: auto.name,
+      executionId: exec.id,
+      status: exec.status,
+      trigger: { deviceId, sensorKey, value },
+    });
   }
 }
 
@@ -539,6 +597,13 @@ async function evaluateOfflineAutomations(deviceId: string, deviceName: string) 
       },
     });
     await audit('automation.execute', 'AUTOMATION', auto.name, { deviceId, deviceName });
+    await emitWebhookEvent(ORG_ID, 'automation.executed', {
+      automationId: auto.id,
+      automationName: auto.name,
+      executionId: exec.id,
+      status: exec.status,
+      trigger: { deviceId, deviceName },
+    });
   }
 }
 
@@ -601,7 +666,9 @@ export async function executeCommand(
       if (twin) {
         const desired = safeParse<Record<string, unknown>>(twin.desired, {});
         const reported = safeParse<Record<string, unknown>>(twin.reported, {});
+        let desiredChanged = false;
         for (const [k, v] of Object.entries(payload)) {
+          if (JSON.stringify(desired[k]) !== JSON.stringify(v)) desiredChanged = true;
           desired[k] = v;
           reported[k] = v;
         }
@@ -610,7 +677,9 @@ export async function executeCommand(
           data: {
             desired: JSON.stringify(desired),
             reported: JSON.stringify(reported),
-            version: { increment: 1 },
+            // Bump only when the command itself revised desired state
+            // (twin apply already bumped when it saved the desired state).
+            ...(desiredChanged ? { version: { increment: 1 } } : {}),
           },
         });
         await pushEvent({

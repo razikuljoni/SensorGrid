@@ -6,17 +6,23 @@ import {
   Activity,
   AlertTriangle,
   Bell,
+  Braces,
   ChevronDown,
   ChevronRight,
+  Clapperboard,
   Cpu,
+  FileText,
   Gauge,
   LayoutDashboard,
   type LucideIcon,
   LogOut,
+  Map,
+  PlugZap,
   Radio,
   Settings,
   Terminal,
   User,
+  Users,
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,6 +73,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   group: 'overview' | 'operations' | 'system';
+  isNew?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -74,9 +81,15 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'devices', label: 'Devices', icon: Cpu, group: 'overview' },
   { key: 'telemetry', label: 'Telemetry', icon: Activity, group: 'overview' },
   { key: 'analytics', label: 'Analytics', icon: Gauge, group: 'overview' },
+  { key: 'floorplan', label: 'Floorplan', icon: Map, group: 'overview', isNew: true },
+  { key: 'energy', label: 'Energy', icon: PlugZap, group: 'overview', isNew: true },
   { key: 'automations', label: 'Automations', icon: Zap, group: 'operations' },
+  { key: 'scenes', label: 'Scenes', icon: Clapperboard, group: 'operations', isNew: true },
   { key: 'alerts', label: 'Alerts', icon: AlertTriangle, group: 'operations' },
   { key: 'command-console', label: 'Command Console', icon: Terminal, group: 'operations' },
+  { key: 'reports', label: 'Reports', icon: FileText, group: 'system', isNew: true },
+  { key: 'developer', label: 'Developer', icon: Braces, group: 'system', isNew: true },
+  { key: 'members', label: 'Members', icon: Users, group: 'system', isNew: true },
   { key: 'notifications', label: 'Notifications', icon: Bell, group: 'system' },
   { key: 'activity', label: 'Activity Log', icon: Activity, group: 'system' },
   { key: 'settings', label: 'Settings', icon: Settings, group: 'system' },
@@ -102,7 +115,10 @@ function UserCardDropdown({ onNavigate }: { onNavigate?: () => void }) {
     toast.success('Signed out', {
       description: 'You have been logged out of SensorGrid.',
     });
-    setView('dashboard');
+    // Leave the dashboard entirely and return to the landing page.
+    // A full navigation also clears in-memory demo/session state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload intentionally clears demo state
+    window.location.assign('/');
   };
 
   const handleNavigate = (view: ViewKey) => {
@@ -242,6 +258,14 @@ export function Sidebar() {
                         className={cn('size-4 shrink-0', active && 'text-sidebar-primary')}
                       />
                       <span className="truncate">{item.label}</span>
+                      {item.isNew && (
+                        <Badge
+                          variant="outline"
+                          className="ml-auto h-4 border-success/40 bg-success/10 px-1 text-[9px] font-semibold text-success"
+                        >
+                          NEW
+                        </Badge>
+                      )}
                       {item.key === 'alerts' && <SidebarAlertBadge />}
                       {item.key === 'notifications' && <SidebarNotifBadge />}
                       {active && (

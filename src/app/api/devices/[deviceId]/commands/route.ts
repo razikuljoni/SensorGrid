@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { toCommandDTO, ok, error, DEMO_ORG_ID, DEMO_USER_NAME } from '@/lib/api';
 import { executeCommand } from '@/lib/engine';
+import { authenticateApiKey } from '@/lib/developer-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,8 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ deviceId: 
 
 // POST /api/devices/[deviceId]/commands — create + dispatch a command
 export async function POST(req: NextRequest, ctx: { params: Promise<{ deviceId: string }> }) {
+  const auth = await authenticateApiKey(req, 'commands:write');
+  if (auth.kind === 'error') return error(auth.message, auth.status);
   const { deviceId } = await ctx.params;
   const body = await req.json().catch(() => ({}));
   const payload = body.payload ?? body;

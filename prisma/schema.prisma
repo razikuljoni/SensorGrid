@@ -20,6 +20,12 @@ model Organization {
   name      String
   slug      String   @unique
   plan      String   @default("FREE") // FREE | STARTER | PRO | ENTERPRISE
+  // Energy settings (Overview > Energy). Tariff is the price per kWh used
+  // for estimated cost; null = fall back to ENERGY_RATE_PER_KWH / default.
+  // Timezone defines the local day boundaries for Today / daily bars.
+  energyTariffPerKwh Float?
+  energyCurrency     String   @default("BDT") // BDT | USD | EUR | GBP | INR
+  timezone           String   @default("Asia/Dhaka") // IANA timezone
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -31,6 +37,11 @@ model Organization {
   alertEvents  AlertEvent[]
   notifications Notification[]
   auditLogs    AuditLog[]
+  apiKeys      ApiKey[]
+  webhooks     Webhook[]
+  reportConfigs ReportConfig[]
+  reportExports ReportExport[]
+  scenes        Scene[]
 }
 
 model User {
@@ -47,6 +58,11 @@ model User {
   notifications Notification[]
   commands      Command[]
   auditLogs     AuditLog[]
+  apiKeys       ApiKey[]
+  webhooks      Webhook[]
+  reportConfigs ReportConfig[]
+  reportExports ReportExport[]
+  scenes        Scene[]
 }
 
 model OrganizationMember {
@@ -85,7 +101,11 @@ model Location {
   name            String
   parentId        String?
   type            String   @default("ZONE") // SITE | FLOOR | ROOM | ZONE
-  metadata        String   @default("{}") // JSON
+  // JSON. Floorplan keys: FLOOR locations may carry
+  // { "floorplanImageUrl": "https://…" } (background image, URL only — no
+  // blob storage is configured); ROOM/ZONE locations may carry
+  // { "floorplanRect": { "x": 3, "y": 4, "w": 30, "h": 44 } } in canvas %.
+  metadata        String   @default("{}")
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   devices         Device[]
@@ -120,6 +140,11 @@ model Device {
   tags            String   @default("[]") // JSON array of strings
   notes           String?
   metadata        String   @default("{}") // JSON
+  // Floorplan pin position as % of the floor canvas (0-100). Null = not
+  // placed yet; the Floorplan screen falls back to a spot inside the
+  // device's room until an ENGINEER+ drags the pin (which persists here).
+  floorplanX      Float?
+  floorplanY      Float?
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   location        Location?    @relation(fields: [locationId], references: [id])
@@ -130,6 +155,8 @@ model Device {
   commands        Command[]
   alertEvents     AlertEvent[]
   alertRules      AlertRule[]
+  reportConfigs   ReportConfig[]
+  sceneActions    SceneAction[]
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -401,4 +428,209 @@ model RealtimeEvent {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Developer: API keys & webhooks
+// ---------------------------------------------------------------------------
+// API keys are never stored in plaintext: only a SHA-256 hash of the full
+// key, plus the environment prefix and last four characters for display
+// (sg_live_••••••••4f2a). The plaintext is returned exactly once, at creation.
+// Webhook signing secrets follow the same rule — only SHA-256(secret) is
+// stored, and that hash is the HMAC key (see docs/developer-api.md).
+
+model ApiKey {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String?
+  name           String
+  environment    String    @default("live") // live | test
+  prefix         String // sg_live | sg_test (display only)
+  keyHash        String    @unique // SHA-256 hex of the full key
+  lastFour       String
+  scopes         String    @default("[]") // JSON array, e.g. ["devices:read"]
+  lastUsedAt     DateTime?
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, revokedAt])
+}
+
+model Webhook {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String?
+  url            String
+  description    String?
+  events         String    @default("[]") // JSON array of event names
+  secretHash     String // SHA-256 hex of the signing secret; also the HMAC key
+  secretLastFour String
+  enabled        Boolean   @default(true)
+  failureCount   Int       @default(0)
+  lastDeliveryAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  deliveries     WebhookDelivery[]
+
+  @@index([organizationId, enabled])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(cuid())
+  webhookId      String
+  event          String // alert.triggered | device.offline | automation.executed | webhook.test | …
+  payload        String    // JSON body exactly as sent (signature covers these bytes)
+  status         String    @default("PENDING") // PENDING | DELIVERED | RETRYING | FAILED
+  attempt        Int       @default(0)
+  maxAttempts    Int       @default(5)
+  responseStatus Int?
+  responseBody   String?   // truncated to 500 chars
+  error          String?
+  durationMs     Int?
+  nextRetryAt    DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  webhook        Webhook   @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, createdAt])
+  @@index([status, nextRetryAt])
+}
+
+// ---------------------------------------------------------------------------
+// Reports & exports
+// ---------------------------------------------------------------------------
+// A ReportConfig is a saved export definition, optionally scheduled. The
+// cron endpoint (GET/POST /api/reports/cron, CRON_SECRET bearer) runs due
+// configs: it generates the export, logs a ReportExport and posts an in-app
+// notification. Email delivery is NOT wired (no mail provider configured) —
+// recipients are stored for when it lands and the UI says so plainly.
+// A ReportExport is the recent-exports log. File bytes are not stored;
+// re-download regenerates from the recorded kind/range/device/format, so a
+// re-download of a historical window reflects current data for that window.
+
+model ReportConfig {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String?
+  deviceId       String? // null = all devices
+  name           String
+  description    String?
+  kind           String    @default("telemetry") // telemetry | alerts | energy | fleet
+  format         String    @default("csv") // csv | json (telemetry/alerts/fleet; energy is csv)
+  rangeDays      Int       @default(7) // lookback window generated at run time
+  energyRate     Float? // price per kWh for energy reports, null = server default
+  schedule       String    @default("none") // none | daily | weekly | monthly
+  scheduleTime   String    @default("08:00") // HH:MM, interpreted in UTC
+  scheduleDay    Int? // weekly: 0=Sun..6=Sat · monthly: 1..28
+  recipients     String    @default("[]") // JSON array of emails (stored; email not sent yet)
+  enabled        Boolean   @default(true)
+  lastRunAt      DateTime?
+  nextRunAt      DateTime?
+  lastRunNote    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  device         Device?       @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  exports        ReportExport[]
+
+  @@index([organizationId, enabled, nextRunAt])
+}
+
+model ReportExport {
+  id             String   @id @default(cuid())
+  organizationId String
+  configId       String?
+  createdById    String?
+  kind           String // telemetry | alerts | energy | fleet
+  format         String   @default("csv")
+  filename       String
+  rangeLabel     String // e.g. "7 days"
+  rangeStart     DateTime
+  rangeEnd       DateTime
+  deviceId       String? // plain id (device may be deleted later; no FK)
+  deviceName     String?
+  energyRate     Float?
+  rowCount       Int      @default(0)
+  byteSize       Int      @default(0)
+  source         String   @default("manual") // manual | scheduled | run-now
+  status         String   @default("COMPLETED") // COMPLETED | FAILED
+  error          String?
+  createdAt      DateTime @default(now())
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  config         ReportConfig? @relation(fields: [configId], references: [id], onDelete: SetNull)
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([configId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Scenes (Operations > Scenes)
+// ---------------------------------------------------------------------------
+// A Scene is a named target state across devices: each SceneAction writes
+// one twin desired key on one device. Applying a scene merges the actions
+// into each device's desired state and dispatches one Command per device
+// with the pending delta (offline devices keep the delta pending — shadow
+// semantics). Confirmation is never stored: it is derived live from the
+// device twin's reported state vs the action target.
+//
+// `enabled` arms the optional daily schedule only; a disabled scene can
+// still be applied manually. Scheduled runs need the cron endpoint
+// (GET/POST /api/scenes/cron, CRON_SECRET bearer — same contract as
+// scheduled reports); there is no always-on worker, and the UI says so.
+// `scheduleTime` is "HH:MM" in Organization.timezone; null = manual only.
+// `lastScheduledAt` is the scheduled-run dedupe stamp (manual applies do
+// not touch it, so a manual run never suppresses today's scheduled run).
+
+model Scene {
+  id              String    @id @default(cuid())
+  organizationId  String
+  createdById     String?
+  name            String
+  description     String?
+  icon            String    @default("sparkles") // sunrise | clapperboard | moon | shield | sparkles
+  enabled         Boolean   @default(true) // arms the daily schedule; manual apply always allowed
+  scheduleTime    String? // "HH:MM" daily in Organization.timezone; null = manual
+  lastAppliedAt   DateTime?
+  lastAppliedBy   String?
+  lastScheduledAt DateTime?
+  applyCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  actions      SceneAction[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, enabled])
+}
+
+model SceneAction {
+  id        String @id @default(cuid())
+  sceneId   String
+  deviceId  String
+  key       String // twin desired-state key, e.g. "brightness", "led", "outlet3"
+  value     String // JSON target value, e.g. "20", "true", "\"off\""
+  sortOrder Int    @default(0)
+
+  scene  Scene  @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, deviceId, key])
+  @@index([sceneId, sortOrder])
+  @@index([deviceId])
 }

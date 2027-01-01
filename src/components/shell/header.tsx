@@ -42,12 +42,18 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
     subtitle: 'Live and historical sensor data across devices',
   },
   analytics: { title: 'Analytics', subtitle: 'Aggregated metrics and trends across your fleet' },
+  floorplan: { title: 'Floorplan', subtitle: 'Devices placed where they physically live' },
+  energy: { title: 'Energy', subtitle: 'Power, consumption, and estimated cost' },
   automations: {
     title: 'Automations',
     subtitle: 'Visual workflows that connect telemetry to actions',
   },
+  scenes: { title: 'Scenes', subtitle: 'One tap, many devices' },
   alerts: { title: 'Alerts', subtitle: 'Alert rules and active alert events' },
   'command-console': { title: 'Command Console', subtitle: 'Send and inspect device commands' },
+  reports: { title: 'Reports', subtitle: 'Exports and scheduled summaries' },
+  developer: { title: 'Developer', subtitle: 'API keys, webhooks, and integrations' },
+  members: { title: 'Members', subtitle: 'People and roles in SensorGrid HQ' },
   notifications: { title: 'Notifications', subtitle: 'In-app notifications across categories' },
   activity: { title: 'Activity Log', subtitle: 'Audit trail of every important action' },
   settings: { title: 'Settings', subtitle: 'Workspace, members, and integrations' },
@@ -86,8 +92,10 @@ export function Header() {
     toast.success('Signed out', {
       description: 'You have been logged out of SensorGrid.',
     });
-    // Reset to dashboard view
-    setView('dashboard');
+    // Leave the dashboard entirely and return to the landing page.
+    // A full navigation also clears in-memory demo/session state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload intentionally clears demo state
+    window.location.assign('/');
   };
 
   return (

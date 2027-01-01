@@ -3,7 +3,18 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRealtimeSocket } from '@/lib/realtime';
-import type { NotificationDTO, DeviceDTO } from '@/lib/types';
+import type {
+  NotificationDTO,
+  DeviceDTO,
+  DeviceTwinDetailDTO,
+  MembersResponseDTO,
+  DeveloperResponseDTO,
+  ReportsResponseDTO,
+  FloorplanResponseDTO,
+  EnergyResponseDTO,
+  EnergyRangeDTO,
+  ScenesResponseDTO,
+} from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
 export const qk = {
@@ -22,7 +33,13 @@ export const qk = {
   audit: (limit: number) => ['audit', limit] as const,
   analytics: (range: string) => ['analytics', range] as const,
   org: ['org'] as const,
+  members: ['org', 'members'] as const,
+  developer: ['developer'] as const,
+  reports: ['reports'] as const,
   locations: ['locations'] as const,
+  floorplan: ['floorplan'] as const,
+  energy: (range: EnergyRangeDTO) => ['energy', range] as const,
+  scenes: ['scenes'] as const,
 };
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
@@ -83,6 +100,20 @@ export function useDeviceTelemetry(
       const r = await fetch(`/api/devices/${deviceId}/telemetry?${params}`);
       const j = await r.json();
       return j;
+    },
+    enabled: !!deviceId,
+    refetchInterval: 5000,
+  });
+}
+
+export function useDeviceTwin(deviceId: string | null) {
+  return useQuery({
+    queryKey: deviceId ? qk.deviceTwin(deviceId) : ['twin', null],
+    queryFn: async () => {
+      if (!deviceId) return null;
+      const r = await fetch(`/api/devices/${deviceId}/twin`);
+      if (!r.ok) throw new Error('Failed to load device twin');
+      return (await r.json()) as DeviceTwinDetailDTO;
     },
     enabled: !!deviceId,
     refetchInterval: 5000,
@@ -222,6 +253,94 @@ export function useOrg() {
   });
 }
 
+export function useMembers() {
+  return useQuery({
+    queryKey: qk.members,
+    queryFn: async () => {
+      const r = await fetch('/api/org/members');
+      if (!r.ok) throw new Error('Failed to load members');
+      return (await r.json()) as MembersResponseDTO;
+    },
+  });
+}
+
+export function useDeveloper() {
+  return useQuery({
+    queryKey: qk.developer,
+    queryFn: async () => {
+      const r = await fetch('/api/developer');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load developer settings');
+      }
+      return (await r.json()) as DeveloperResponseDTO;
+    },
+  });
+}
+
+export function useReports() {
+  return useQuery({
+    queryKey: qk.reports,
+    queryFn: async () => {
+      const r = await fetch('/api/reports');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load reports');
+      }
+      return (await r.json()) as ReportsResponseDTO;
+    },
+  });
+}
+
+export function useFloorplan() {
+  return useQuery({
+    queryKey: qk.floorplan,
+    queryFn: async () => {
+      const r = await fetch('/api/floorplan');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load floorplan');
+      }
+      return (await r.json()) as FloorplanResponseDTO;
+    },
+    // Pins carry live readings; keep them fresh like the device screens.
+    refetchInterval: 10000,
+  });
+}
+
+export function useEnergy(range: EnergyRangeDTO) {
+  return useQuery({
+    queryKey: qk.energy(range),
+    queryFn: async () => {
+      const r = await fetch(`/api/energy?range=${range}`);
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load energy');
+      }
+      return (await r.json()) as EnergyResponseDTO;
+    },
+    // Live draw should stay fresh like the other device screens.
+    refetchInterval: 15000,
+  });
+}
+
+export function useScenes() {
+  return useQuery({
+    queryKey: qk.scenes,
+    queryFn: async () => {
+      const r = await fetch('/api/scenes');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load scenes');
+      }
+      return (await r.json()) as ScenesResponseDTO;
+    },
+    // Confirmation chips track twin reported state; keep them fresh like
+    // the device screens so Pending flips to Reported after an apply.
+    refetchInterval: 5000,
+  });
+}
+
 export function useLocations() {
   return useQuery({
     queryKey: qk.locations,
@@ -240,6 +359,8 @@ export function useRealtimeNotifications() {
     switch (event.type) {
       case 'device.telemetry':
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
+        qc.invalidateQueries({ queryKey: ['energy'] });
         if (event.deviceId) {
           qc.invalidateQueries({ queryKey: qk.device(event.deviceId) });
           qc.invalidateQueries({ queryKey: ['devices', event.deviceId, 'telemetry'] });
@@ -251,9 +372,11 @@ export function useRealtimeNotifications() {
         qc.invalidateQueries({ queryKey: ['devices'] });
         if (event.deviceId) qc.invalidateQueries({ queryKey: qk.device(event.deviceId) });
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
         break;
       case 'command.created':
       case 'command.updated':
+        qc.invalidateQueries({ queryKey: qk.scenes });
         if ('command' in event && event.command?.deviceId) {
           qc.invalidateQueries({ queryKey: qk.deviceCommands(event.command.deviceId) });
           qc.invalidateQueries({ queryKey: qk.deviceHistory(event.command.deviceId) });
@@ -269,6 +392,7 @@ export function useRealtimeNotifications() {
       case 'alert.resolved':
         qc.invalidateQueries({ queryKey: ['alerts'] });
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
         break;
       case 'notification.created':
         qc.invalidateQueries({ queryKey: qk.notifications() });

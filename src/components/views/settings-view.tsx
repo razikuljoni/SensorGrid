@@ -6,11 +6,15 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { useOrg } from '@/lib/hooks';
-import { Cpu, KeyRound, MapPin, Users, Zap } from 'lucide-react';
+import { useEnergy, useOrg } from '@/lib/hooks';
+import { EnergyTariffEditor } from '@/components/views/energy-tariff-editor';
+import { useAppStore } from '@/lib/store';
+import { Cpu, KeyRound, MapPin, PlugZap, Users, Zap } from 'lucide-react';
 
 export function SettingsView() {
   const { data, isLoading } = useOrg();
+  const { data: energy } = useEnergy('today');
+  const setView = useAppStore((s) => s.setView);
   const org = data?.organization;
   const members = data?.members ?? [];
   const stats = data?.stats;
@@ -90,8 +94,45 @@ export function SettingsView() {
               ))}
             </ul>
           )}
-          <Button variant="outline" size="sm" className="mt-3 text-xs" disabled>
-            Invite member (coming soon)
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3 text-xs"
+            onClick={() => setView('members')}
+          >
+            Manage members &amp; roles
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Energy tariff */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <PlugZap className="size-4" /> Energy tariff
+          </CardTitle>
+          <CardDescription>
+            Price per kWh behind every estimated cost on the Energy screen and in Reports energy
+            exports
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {energy ? (
+            <EnergyTariffEditor
+              tariff={energy.tariff}
+              canEdit={energy.actor.canEditTariff}
+              role={energy.actor.role}
+            />
+          ) : (
+            <div className="h-20 rounded-lg bg-muted animate-pulse" />
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3 text-xs"
+            onClick={() => setView('energy')}
+          >
+            Open Energy
           </Button>
         </CardContent>
       </Card>
