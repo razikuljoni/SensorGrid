@@ -11,6 +11,7 @@ export type ViewKey =
   | 'automations'
   | 'alerts'
   | 'command-console'
+  | 'developer'
   | 'members'
   | 'notifications'
   | 'activity'

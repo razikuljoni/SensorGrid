@@ -2,11 +2,7 @@ import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { ok, error } from '@/lib/api';
 import { requireDeveloperAdmin } from '@/lib/developer-route';
-import {
-  assertPublicWebhookUrl,
-  auditDeveloperAction,
-  toWebhookDTO,
-} from '@/lib/developer-server';
+import { assertPublicWebhookUrl, auditDeveloperAction, toWebhookDTO } from '@/lib/developer-server';
 import { parseWebhookEvents } from '@/lib/developer';
 
 export const dynamic = 'force-dynamic';

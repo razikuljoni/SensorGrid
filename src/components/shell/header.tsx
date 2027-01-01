@@ -48,6 +48,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   alerts: { title: 'Alerts', subtitle: 'Alert rules and active alert events' },
   'command-console': { title: 'Command Console', subtitle: 'Send and inspect device commands' },
+  developer: { title: 'Developer', subtitle: 'API keys, webhooks, and integrations' },
   members: { title: 'Members', subtitle: 'People and roles in SensorGrid HQ' },
   notifications: { title: 'Notifications', subtitle: 'In-app notifications across categories' },
   activity: { title: 'Activity Log', subtitle: 'Audit trail of every important action' },

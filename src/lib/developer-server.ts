@@ -272,7 +272,11 @@ export async function attemptDelivery(deliveryId: string): Promise<void> {
   const attempt = delivery.attempt + 1;
   const started = Date.now();
 
-  const fail = async (error: string, responseStatus: number | null, responseBody: string | null) => {
+  const fail = async (
+    error: string,
+    responseStatus: number | null,
+    responseBody: string | null
+  ) => {
     const delay = retryDelayMs(attempt);
     await db.webhookDelivery.update({
       where: { id: delivery.id },
@@ -315,7 +319,11 @@ export async function attemptDelivery(deliveryId: string): Promise<void> {
         'X-SensorGrid-Event': delivery.event,
         'X-SensorGrid-Delivery': delivery.id,
         'X-SensorGrid-Timestamp': String(timestamp),
-        'X-SensorGrid-Signature': signWebhookPayload(webhook.secretHash, timestamp, delivery.payload),
+        'X-SensorGrid-Signature': signWebhookPayload(
+          webhook.secretHash,
+          timestamp,
+          delivery.payload
+        ),
       },
       body: delivery.payload,
     });

@@ -8,6 +8,7 @@ import type {
   DeviceDTO,
   DeviceTwinDetailDTO,
   MembersResponseDTO,
+  DeveloperResponseDTO,
 } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -28,6 +29,7 @@ export const qk = {
   analytics: (range: string) => ['analytics', range] as const,
   org: ['org'] as const,
   members: ['org', 'members'] as const,
+  developer: ['developer'] as const,
   locations: ['locations'] as const,
 };
 
@@ -249,6 +251,20 @@ export function useMembers() {
       const r = await fetch('/api/org/members');
       if (!r.ok) throw new Error('Failed to load members');
       return (await r.json()) as MembersResponseDTO;
+    },
+  });
+}
+
+export function useDeveloper() {
+  return useQuery({
+    queryKey: qk.developer,
+    queryFn: async () => {
+      const r = await fetch('/api/developer');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load developer settings');
+      }
+      return (await r.json()) as DeveloperResponseDTO;
     },
   });
 }
