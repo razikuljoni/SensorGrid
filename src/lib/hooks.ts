@@ -13,6 +13,7 @@ import type {
   FloorplanResponseDTO,
   EnergyResponseDTO,
   EnergyRangeDTO,
+  ScenesResponseDTO,
 } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -38,6 +39,7 @@ export const qk = {
   locations: ['locations'] as const,
   floorplan: ['floorplan'] as const,
   energy: (range: EnergyRangeDTO) => ['energy', range] as const,
+  scenes: ['scenes'] as const,
 };
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
@@ -322,6 +324,23 @@ export function useEnergy(range: EnergyRangeDTO) {
   });
 }
 
+export function useScenes() {
+  return useQuery({
+    queryKey: qk.scenes,
+    queryFn: async () => {
+      const r = await fetch('/api/scenes');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load scenes');
+      }
+      return (await r.json()) as ScenesResponseDTO;
+    },
+    // Confirmation chips track twin reported state; keep them fresh like
+    // the device screens so Pending flips to Reported after an apply.
+    refetchInterval: 5000,
+  });
+}
+
 export function useLocations() {
   return useQuery({
     queryKey: qk.locations,
@@ -357,6 +376,7 @@ export function useRealtimeNotifications() {
         break;
       case 'command.created':
       case 'command.updated':
+        qc.invalidateQueries({ queryKey: qk.scenes });
         if ('command' in event && event.command?.deviceId) {
           qc.invalidateQueries({ queryKey: qk.deviceCommands(event.command.deviceId) });
           qc.invalidateQueries({ queryKey: qk.deviceHistory(event.command.deviceId) });
