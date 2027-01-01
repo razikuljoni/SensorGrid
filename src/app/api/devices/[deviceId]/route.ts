@@ -8,7 +8,9 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ deviceId: 
   const { deviceId } = await ctx.params;
   const device = await db.device.findUnique({
     where: { id: deviceId },
-    include: { location: true, sensors: true, twin: true, credential: true },
+    // Credentials are deliberately never loaded here — the DTO must not
+    // be able to leak a device password/hash.
+    include: { location: true, sensors: true, twin: true },
   });
   if (!device) return error('Device not found', 404);
   return ok(toDeviceDTO(device));

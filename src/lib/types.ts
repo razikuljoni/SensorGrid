@@ -31,7 +31,7 @@ export type OrgRole = 'OWNER' | 'ADMIN' | 'ENGINEER' | 'OPERATOR' | 'VIEWER';
 export type NotificationCategory = 'DEVICE' | 'ALERT' | 'AUTOMATION' | 'SYSTEM' | 'SECURITY';
 
 export type AuditTargetType =
-  'DEVICE' | 'AUTOMATION' | 'ALERT' | 'ORGANIZATION' | 'USER' | 'COMMAND';
+  'DEVICE' | 'AUTOMATION' | 'ALERT' | 'ORGANIZATION' | 'USER' | 'COMMAND' | 'DEVELOPER';
 
 // ─── Wire types (returned by API) ────────────────────────────────────────────
 
@@ -360,3 +360,70 @@ export type ServerSocketEvent =
 export type ClientSocketEvent =
   | { type: 'subscribe'; organizationId: string }
   | { type: 'command.send'; deviceId: string; payload: Record<string, unknown> };
+
+// ─── Developer: API keys & webhooks ─────────────────────────────────────────
+// DTOs never carry a usable secret: keys are masked (prefix + last four),
+// webhook secrets appear only in the one-time creation response.
+
+export interface ApiKeyDTO {
+  id: string;
+  name: string;
+  environment: 'live' | 'test';
+  /** Masked display form, e.g. sg_live_••••••••4f2a */
+  maskedKey: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdByName: string | null;
+}
+
+export type WebhookDeliveryStatus = 'PENDING' | 'DELIVERED' | 'RETRYING' | 'FAILED';
+
+export interface WebhookDTO {
+  id: string;
+  url: string;
+  description: string | null;
+  events: string[];
+  enabled: boolean;
+  /** e.g. whsec_••••••••9c1e — the secret itself is shown once at creation. */
+  maskedSecret: string;
+  failureCount: number;
+  lastDeliveryAt: string | null;
+  /** Most recent delivery, for the status column. */
+  lastDelivery: {
+    status: WebhookDeliveryStatus;
+    responseStatus: number | null;
+    durationMs: number | null;
+    attempt: number;
+    maxAttempts: number;
+    createdAt: string;
+  } | null;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryDTO {
+  id: string;
+  webhookId: string;
+  webhookUrl: string;
+  event: string;
+  status: WebhookDeliveryStatus;
+  attempt: number;
+  maxAttempts: number;
+  responseStatus: number | null;
+  error: string | null;
+  durationMs: number | null;
+  nextRetryAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
+/** GET /api/developer — everything the Developer screen renders. */
+export interface DeveloperResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canManage: boolean };
+  apiKeys: ApiKeyDTO[];
+  webhooks: WebhookDTO[];
+  deliveries: WebhookDeliveryDTO[];
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { toAlertEventDTO, ok, error, DEMO_ORG_ID } from '@/lib/api';
+import { emitWebhookEvent } from '@/lib/developer-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,12 @@ export async function PATCH(_req: NextRequest, ctx: { params: Promise<{ id: stri
       targetId: id,
       targetName: evt.ruleName,
     },
+  });
+  await emitWebhookEvent(DEMO_ORG_ID, 'alert.resolved', {
+    alertEventId: updated.id,
+    ruleName: updated.ruleName,
+    severity: updated.severity,
+    deviceId: updated.deviceId,
   });
   return ok(toAlertEventDTO(updated));
 }

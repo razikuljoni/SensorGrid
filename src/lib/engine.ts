@@ -4,6 +4,7 @@
 // Writes events to RealtimeEvent outbox for SSE streaming.
 
 import { db } from '@/lib/db';
+import { emitWebhookEvent } from '@/lib/developer-server';
 import type {
   ServerSocketEvent,
   TelemetryQuality,
@@ -224,6 +225,7 @@ async function tickDeviceHealth(now: number) {
         timestamp: nowISO(),
       });
       await audit('device.offline', 'DEVICE', d.name, { deviceId: d.id });
+      await emitWebhookEvent(ORG_ID, 'device.offline', { deviceId: d.id, deviceName: d.name });
       await evaluateOfflineAutomations(d.id, d.name);
     } else if (sinceSeen <= STALE_MS && d.status === 'OFFLINE') {
       newStatus = 'ONLINE';
@@ -235,6 +237,7 @@ async function tickDeviceHealth(now: number) {
         timestamp: nowISO(),
       });
       await audit('device.online', 'DEVICE', d.name, { deviceId: d.id });
+      await emitWebhookEvent(ORG_ID, 'device.online', { deviceId: d.id, deviceName: d.name });
     }
 
     let newBattery = d.battery;
@@ -331,6 +334,16 @@ async function evaluateAlerts(deviceId: string, sensorKey: string, value: number
       sensorKey,
       value,
       threshold: rule.threshold,
+    });
+    await emitWebhookEvent(ORG_ID, 'alert.triggered', {
+      alertEventId: evt.id,
+      ruleName: rule.name,
+      severity: rule.severity,
+      deviceId,
+      sensorKey,
+      value,
+      threshold: rule.threshold,
+      message: evt.message,
     });
   }
 }
@@ -463,6 +476,13 @@ async function evaluateAutomations(deviceId: string, sensorKey: string, value: n
       },
     });
     await audit('automation.execute', 'AUTOMATION', auto.name, { deviceId, sensorKey, value });
+    await emitWebhookEvent(ORG_ID, 'automation.executed', {
+      automationId: auto.id,
+      automationName: auto.name,
+      executionId: exec.id,
+      status: exec.status,
+      trigger: { deviceId, sensorKey, value },
+    });
   }
 }
 
@@ -538,6 +558,13 @@ async function evaluateOfflineAutomations(deviceId: string, deviceName: string) 
       },
     });
     await audit('automation.execute', 'AUTOMATION', auto.name, { deviceId, deviceName });
+    await emitWebhookEvent(ORG_ID, 'automation.executed', {
+      automationId: auto.id,
+      automationName: auto.name,
+      executionId: exec.id,
+      status: exec.status,
+      trigger: { deviceId, deviceName },
+    });
   }
 }
 
