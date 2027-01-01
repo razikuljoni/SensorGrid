@@ -19,8 +19,9 @@ API) and an optional single device. Exports are capped at 100,000 rows; the
 `X-Report-Truncated` response header says when the cap was hit. CSV fields
 are RFC 4180-encoded and formula-injection-guarded.
 
-Energy cost uses the rate you enter, else `ENERGY_RATE_PER_KWH`
-(default `0.15`). Gaps longer than 2 hours between power samples are not
+Energy cost uses the rate you enter, else the saved organization tariff
+(**Overview → Energy** / Settings, see `docs/energy.md`), else
+`ENERGY_RATE_PER_KWH` (default `0.15`, or ৳12.50 for BDT workspaces). Gaps longer than 2 hours between power samples are not
 integrated across, so kWh is a lower bound and `covered_hours` states how
 much of the window the samples actually span. Devices without a `power`
 sensor do not appear in the energy export.
