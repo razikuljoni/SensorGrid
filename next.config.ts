@@ -12,6 +12,17 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
+  // Dev only: allow opening the dev server from localhost and any
+  // local-network host (phone/tablet testing), not one fixed IP.
+  allowedDevOrigins: [
+    'localhost',
+    '*.localhost',
+    '127.0.0.1',
+    '*.local',
+    '192.168.*.*',
+    '10.*.*.*',
+    '172.*.*.*',
+  ],
   async headers() {
     return [
       {

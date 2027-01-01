@@ -92,8 +92,10 @@ export function Header() {
     toast.success('Signed out', {
       description: 'You have been logged out of SensorGrid.',
     });
-    // Reset to dashboard view
-    setView('dashboard');
+    // Leave the dashboard entirely and return to the landing page.
+    // A full navigation also clears in-memory demo/session state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload intentionally clears demo state
+    window.location.assign('/');
   };
 
   return (
