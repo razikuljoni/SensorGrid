@@ -31,6 +31,8 @@ model Organization {
   alertEvents  AlertEvent[]
   notifications Notification[]
   auditLogs    AuditLog[]
+  apiKeys      ApiKey[]
+  webhooks     Webhook[]
 }
 
 model User {
@@ -47,6 +49,8 @@ model User {
   notifications Notification[]
   commands      Command[]
   auditLogs     AuditLog[]
+  apiKeys       ApiKey[]
+  webhooks      Webhook[]
 }
 
 model OrganizationMember {
@@ -401,4 +405,80 @@ model RealtimeEvent {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Developer: API keys & webhooks
+// ---------------------------------------------------------------------------
+// API keys are never stored in plaintext: only a SHA-256 hash of the full
+// key, plus the environment prefix and last four characters for display
+// (sg_live_••••••••4f2a). The plaintext is returned exactly once, at creation.
+// Webhook signing secrets follow the same rule — only SHA-256(secret) is
+// stored, and that hash is the HMAC key (see docs/developer-api.md).
+
+model ApiKey {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String?
+  name           String
+  environment    String    @default("live") // live | test
+  prefix         String // sg_live | sg_test (display only)
+  keyHash        String    @unique // SHA-256 hex of the full key
+  lastFour       String
+  scopes         String    @default("[]") // JSON array, e.g. ["devices:read"]
+  lastUsedAt     DateTime?
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, revokedAt])
+}
+
+model Webhook {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String?
+  url            String
+  description    String?
+  events         String    @default("[]") // JSON array of event names
+  secretHash     String // SHA-256 hex of the signing secret; also the HMAC key
+  secretLastFour String
+  enabled        Boolean   @default(true)
+  failureCount   Int       @default(0)
+  lastDeliveryAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  deliveries     WebhookDelivery[]
+
+  @@index([organizationId, enabled])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(cuid())
+  webhookId      String
+  event          String // alert.triggered | device.offline | automation.executed | webhook.test | …
+  payload        String    // JSON body exactly as sent (signature covers these bytes)
+  status         String    @default("PENDING") // PENDING | DELIVERED | RETRYING | FAILED
+  attempt        Int       @default(0)
+  maxAttempts    Int       @default(5)
+  responseStatus Int?
+  responseBody   String?   // truncated to 500 chars
+  error          String?
+  durationMs     Int?
+  nextRetryAt    DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  webhook        Webhook   @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, createdAt])
+  @@index([status, nextRetryAt])
 }
