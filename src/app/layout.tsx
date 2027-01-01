@@ -16,17 +16,36 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'SensorGrid — IoT Device Intelligence Platform',
+  metadataBase: new URL('https://sensor-grid-gamma.vercel.app'),
+  title: 'SensorGrid — Connect. Observe. Automate.',
   description:
-    'Connect. Observe. Automate. A professional IoT platform for realtime device telemetry, automation, and intelligence.',
+    'Self-hosted IoT device intelligence — realtime telemetry, automations, and alerts for your sensors.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    title: 'SensorGrid — Connect. Observe. Automate.',
+    description:
+      'Self-hosted IoT device intelligence — realtime telemetry, automations, and alerts for your sensors.',
+    url: '/',
+    siteName: 'SensorGrid',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SensorGrid — Connect. Observe. Automate.',
+    description:
+      'Self-hosted IoT device intelligence — realtime telemetry, automations, and alerts for your sensors.',
+  },
   keywords: [
     'SensorGrid',
     'IoT',
     'device intelligence',
-    'MQTT',
     'telemetry',
     'automation',
     'realtime dashboard',
+    'ESP32',
+    'self-hosted',
   ],
   authors: [{ name: 'SensorGrid' }],
   icons: {

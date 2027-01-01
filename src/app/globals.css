@@ -317,3 +317,53 @@
   display: inline-block;
   box-shadow: 0 0 8px currentColor;
 }
+
+/* Landing redesign (2027-01) — scoped sg- tokens/helpers, dark control-room.
+   Only used by src/components/landing/landing-redesign.tsx. */
+@theme {
+  --color-sg-canvas: #070b13;
+  --color-sg-surface: #0c1220;
+  --color-sg-elev: #111a2c;
+  --color-sg-line: #1e2a42;
+  --color-sg-ink: #eef2f8;
+  --color-sg-mut: #9aa8bf;
+  --color-sg-dim: #6b7a92;
+  --color-sg-cyanx: #22d3ee;
+  --color-sg-indigox: #818cf8;
+  --color-sg-ok: #2dd4a7;
+  --color-sg-warn: #f5b84c;
+  --color-sg-bad: #fb7185;
+}
+.sg-gridbg {
+  background-image:
+    linear-gradient(#ffffff08 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@keyframes sg-pulse-ring {
+  0% { box-shadow: 0 0 0 0 #2dd4a755; }
+  100% { box-shadow: 0 0 0 9px transparent; }
+}
+.sg-dot {
+  width: 8px; height: 8px; border-radius: 99px;
+  background: #2dd4a7; animation: sg-pulse-ring 2.2s infinite;
+}
+@keyframes sg-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.sg-rise { animation: sg-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes sg-dash { to { stroke-dashoffset: -28; } }
+.sg-flowline { stroke-dasharray: 7 7; animation: sg-dash 1.4s linear infinite; }
+@keyframes sg-tourfill { from { width: 0; } to { width: 100%; } }
+.sg-tourprogress { animation: sg-tourfill 4s linear both; }
+@keyframes sg-screenin {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.sg-screenin { animation: sg-screenin 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes sg-barrise {
+  from { transform: scaleY(0.2); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.sg-barrise { transform-origin: bottom; animation: sg-barrise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
