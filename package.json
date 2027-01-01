@@ -1,6 +1,6 @@
 {
   "name": "sensor-grid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "SensorGrid - IoT Device Intelligence & Automation Platform",
   "license": "MIT",
   "private": true,
