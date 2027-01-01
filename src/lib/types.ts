@@ -427,3 +427,62 @@ export interface DeveloperResponseDTO {
   webhooks: WebhookDTO[];
   deliveries: WebhookDeliveryDTO[];
 }
+
+// ─── Reports & exports ─────────────────────────────────────────────────────
+
+export type ReportKindDTO = 'telemetry' | 'alerts' | 'energy' | 'fleet';
+export type ReportScheduleDTO = 'none' | 'daily' | 'weekly' | 'monthly';
+
+export interface ReportConfigDTO {
+  id: string;
+  name: string;
+  description: string | null;
+  kind: ReportKindDTO;
+  format: 'csv' | 'json';
+  rangeDays: number;
+  deviceId: string | null;
+  deviceName: string | null;
+  energyRate: number | null;
+  schedule: ReportScheduleDTO;
+  scheduleTime: string;
+  scheduleDay: number | null;
+  scheduleLabel: string;
+  recipients: string[];
+  enabled: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  lastRunNote: string | null;
+  createdAt: string;
+}
+
+export interface ReportExportDTO {
+  id: string;
+  configId: string | null;
+  configName: string | null;
+  kind: ReportKindDTO;
+  format: 'csv' | 'json';
+  filename: string;
+  rangeLabel: string;
+  rangeStart: string;
+  rangeEnd: string;
+  deviceName: string | null;
+  rowCount: number;
+  byteSize: number;
+  source: 'manual' | 'scheduled' | 'run-now';
+  status: 'COMPLETED' | 'FAILED';
+  error: string | null;
+  createdAt: string;
+}
+
+/** GET /api/reports — everything the Reports screen renders. */
+export interface ReportsResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canManage: boolean };
+  devices: Array<{ id: string; name: string; hasPowerSensor: boolean }>;
+  configs: ReportConfigDTO[];
+  exports: ReportExportDTO[];
+  /** Delivery honesty: scheduled runs log an export + in-app notification. */
+  delivery: { emailConfigured: boolean; cronConfigured: boolean };
+  aggregates: { hourBuckets: number; latestBucketStart: string | null };
+  defaultEnergyRate: number;
+}

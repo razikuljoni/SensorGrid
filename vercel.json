@@ -3,5 +3,13 @@
   "outputDirectory": ".next",
   "framework": "nextjs",
   "installCommand": "npm install",
-  "regions": ["iad1"]
+  "regions": [
+    "iad1"
+  ],
+  "crons": [
+    {
+      "path": "/api/reports/cron",
+      "schedule": "5 * * * *"
+    }
+  ]
 }
