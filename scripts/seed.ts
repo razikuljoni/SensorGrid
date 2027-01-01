@@ -280,6 +280,8 @@ async function main() {
 
   // Clear existing telemetry (idempotent re-runs)
   await db.telemetry.deleteMany({});
+  await db.telemetryAggregate.deleteMany({});
+  await db.reportExport.deleteMany({});
   await db.command.deleteMany({});
   await db.alertEvent.deleteMany({});
   await db.notification.deleteMany({});
@@ -460,10 +462,20 @@ async function main() {
     }
   }
 
-  // Seed 24h telemetry history
-  console.log('  Generating 24h telemetry history...');
+  // Seed 7d telemetry history at 30-minute intervals so Reports exports
+  // (7d telemetry aggregates, 30d alerts, monthly energy) have real data.
+  console.log('  Generating 7d telemetry history...');
   const now = Date.now();
-  const tenMin = 10 * 60 * 1000;
+  const halfHour = 30 * 60 * 1000;
+  const telemetryRows: Array<{
+    deviceId: string;
+    sensorId: string;
+    sensorKey: string;
+    value: number;
+    unit: string;
+    quality: string;
+    timestamp: Date;
+  }> = [];
   for (const device of DEVICES) {
     if (device.status === 'OFFLINE') continue;
     for (const sensor of device.sensors) {
@@ -488,31 +500,99 @@ async function main() {
                         : sensor.key === 'power'
                           ? 140
                           : 0;
-      for (let i = 144; i >= 0; i--) {
-        const ts = new Date(now - i * tenMin);
+      for (let i = 7 * 48; i >= 0; i--) {
+        const ts = new Date(now - i * halfHour);
         const hourOfDay = ts.getHours();
         const dailySwing =
           sensor.key === 'temperature'
             ? Math.sin((hourOfDay / 24) * Math.PI * 2 - Math.PI / 2) * 4
-            : 0;
+            : sensor.key === 'power'
+              ? // Office load: busy by day, idle overnight — energy integration
+                // then yields a believable kWh curve instead of a flat line.
+                hourOfDay >= 9 && hourOfDay <= 18
+                ? 160
+                : hourOfDay >= 19 && hourOfDay <= 22
+                  ? 60
+                  : -95
+              : sensor.key === 'light'
+                ? Math.max(0, Math.sin(((hourOfDay - 6) / 12) * Math.PI)) * 500 - 200
+                : 0;
         const noise = (Math.random() - 0.5) * (sensor.key === 'light' ? 100 : 2);
-        const value = Math.round((baseValue + dailySwing + noise) * 100) / 100;
+        const value = Math.max(0, Math.round((baseValue + dailySwing + noise) * 100) / 100);
         const quality = Math.random() > 0.97 ? 'ESTIMATED' : 'GOOD';
-        await db.telemetry.create({
-          data: {
-            deviceId: device.id,
-            sensorId: `${device.id}__${sensor.key}`,
-            sensorKey: sensor.key,
-            value,
-            unit: sensor.unit,
-            quality,
-            timestamp: ts,
-          },
+        telemetryRows.push({
+          deviceId: device.id,
+          sensorId: `${device.id}__${sensor.key}`,
+          sensorKey: sensor.key,
+          value,
+          unit: sensor.unit,
+          quality,
+          timestamp: ts,
         });
       }
     }
   }
-  console.log('  Telemetry history seeded');
+  for (let i = 0; i < telemetryRows.length; i += 1000) {
+    await db.telemetry.createMany({ data: telemetryRows.slice(i, i + 1000) });
+  }
+  console.log(`  Telemetry history seeded (${telemetryRows.length} readings)`);
+
+  // Hourly + daily aggregates from the seeded readings, so long-range
+  // telemetry exports read TelemetryAggregate immediately (the cron runner
+  // and export backfill keep them fresh afterwards).
+  const aggregateGroups = new Map<
+    string,
+    {
+      deviceId: string;
+      sensorKey: string;
+      bucket: string;
+      bucketStart: Date;
+      sum: number;
+      min: number;
+      max: number;
+      count: number;
+    }
+  >();
+  for (const row of telemetryRows) {
+    for (const bucket of ['hour', 'day'] as const) {
+      const bucketStart = new Date(row.timestamp);
+      if (bucket === 'hour') bucketStart.setUTCMinutes(0, 0, 0);
+      else bucketStart.setUTCHours(0, 0, 0, 0);
+      const key = `${row.deviceId}|${row.sensorKey}|${bucket}|${bucketStart.toISOString()}`;
+      const group = aggregateGroups.get(key);
+      if (!group) {
+        aggregateGroups.set(key, {
+          deviceId: row.deviceId,
+          sensorKey: row.sensorKey,
+          bucket,
+          bucketStart,
+          sum: row.value,
+          min: row.value,
+          max: row.value,
+          count: 1,
+        });
+      } else {
+        group.sum += row.value;
+        group.min = Math.min(group.min, row.value);
+        group.max = Math.max(group.max, row.value);
+        group.count += 1;
+      }
+    }
+  }
+  const aggregateRows = [...aggregateGroups.values()].map((g) => ({
+    deviceId: g.deviceId,
+    sensorKey: g.sensorKey,
+    bucket: g.bucket,
+    bucketStart: g.bucketStart,
+    avg: Math.round((g.sum / g.count) * 1000) / 1000,
+    min: g.min,
+    max: g.max,
+    count: g.count,
+  }));
+  for (let i = 0; i < aggregateRows.length; i += 1000) {
+    await db.telemetryAggregate.createMany({ data: aggregateRows.slice(i, i + 1000) });
+  }
+  console.log(`  Telemetry aggregates seeded (${aggregateRows.length} buckets)`);
 
   const alertRules = [
     {
@@ -632,6 +712,114 @@ async function main() {
       acknowledgedBy: user.name,
     },
   });
+
+  // Resolved alert history across the last 30 days, so the Alert history
+  // export has real triggered → acknowledged → resolved rows with durations.
+  const ALERT_HISTORY = [
+    {
+      ruleId: 'rule-temp-high',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'High Temperature',
+      severity: 'WARNING',
+      daysAgo: 2,
+      durationMin: 47,
+      message: 'Living room temperature exceeded 30C threshold.',
+    },
+    {
+      ruleId: 'rule-co2-high',
+      deviceId: 'dev-kitchen-rpi',
+      ruleName: 'Elevated CO2',
+      severity: 'WARNING',
+      daysAgo: 4,
+      durationMin: 32,
+      message: 'Kitchen CO2 exceeded 1000 ppm.',
+    },
+    {
+      ruleId: 'rule-temp-critical',
+      deviceId: 'dev-server-gateway',
+      ruleName: 'Critical Server Temp',
+      severity: 'CRITICAL',
+      daysAgo: 6,
+      durationMin: 118,
+      message: 'Server room temperature exceeded 60C threshold.',
+    },
+    {
+      ruleId: 'rule-soil-dry',
+      deviceId: 'dev-greenhouse-esp',
+      ruleName: 'Dry Soil',
+      severity: 'INFO',
+      daysAgo: 8,
+      durationMin: 360,
+      message: 'Greenhouse soil moisture below 30%.',
+    },
+    {
+      ruleId: 'rule-battery-low',
+      deviceId: 'dev-greenhouse-esp',
+      ruleName: 'Battery Below 20%',
+      severity: 'WARNING',
+      daysAgo: 11,
+      durationMin: 1440,
+      message: 'Greenhouse Monitor battery below 20%.',
+    },
+    {
+      ruleId: 'rule-temp-high',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'High Temperature',
+      severity: 'WARNING',
+      daysAgo: 14,
+      durationMin: 58,
+      message: 'Living room temperature exceeded 30C threshold.',
+    },
+    {
+      ruleId: 'rule-humidity-low',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'Low Humidity',
+      severity: 'INFO',
+      daysAgo: 18,
+      durationMin: 210,
+      message: 'Living room humidity below 30%.',
+    },
+    {
+      ruleId: 'rule-co2-high',
+      deviceId: 'dev-kitchen-rpi',
+      ruleName: 'Elevated CO2',
+      severity: 'WARNING',
+      daysAgo: 22,
+      durationMin: 26,
+      message: 'Kitchen CO2 exceeded 1000 ppm.',
+    },
+    {
+      ruleId: 'rule-device-offline',
+      deviceId: 'dev-garage-generic',
+      ruleName: 'Garage Device Offline',
+      severity: 'CRITICAL',
+      daysAgo: 26,
+      durationMin: 95,
+      message: 'Garage Door Controller offline for over 5 minutes.',
+    },
+  ];
+  for (const event of ALERT_HISTORY) {
+    const triggeredAt = new Date(Date.now() - event.daysAgo * 86_400_000);
+    const acknowledgedAt = new Date(triggeredAt.getTime() + 9 * 60_000);
+    const resolvedAt = new Date(triggeredAt.getTime() + event.durationMin * 60_000);
+    await db.alertEvent.create({
+      data: {
+        organizationId: org.id,
+        ruleId: event.ruleId,
+        deviceId: event.deviceId,
+        ruleName: event.ruleName,
+        severity: event.severity,
+        status: 'RESOLVED',
+        message: event.message,
+        context: JSON.stringify({ seeded: true }),
+        triggeredAt,
+        acknowledgedAt,
+        acknowledgedBy: user.name,
+        resolvedAt,
+        createdAt: triggeredAt,
+      },
+    });
+  }
 
   const automationNodes = [
     {
@@ -1189,6 +1377,215 @@ async function main() {
     });
   }
 
+  // Demo report schedules matching the design. nextRunAt is computed from
+  // seed time (UTC) so the cron runner picks them up when due; lastRunAt
+  // reflects the seeded export log below. Recipients are stored only —
+  // email delivery is not configured and the UI says so.
+  const nextWeekly = (weekday: number, hour: number, minute: number) => {
+    const from = new Date();
+    for (let add = 0; add <= 7; add++) {
+      const candidate = new Date(from.getTime() + add * 86_400_000);
+      candidate.setUTCHours(hour, minute, 0, 0);
+      if (candidate.getUTCDay() === weekday && candidate.getTime() > from.getTime()) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+  const nextMonthly = (day: number, hour: number, minute: number) => {
+    const from = new Date();
+    for (let add = 0; add <= 1; add++) {
+      const candidate = new Date(
+        Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + add, day, hour, minute)
+      );
+      if (candidate.getTime() > from.getTime()) return candidate;
+    }
+    return null;
+  };
+  const lastMondayRun = (() => {
+    const d = new Date();
+    d.setUTCHours(8, 0, 0, 0);
+    while (d.getUTCDay() !== 1 || d.getTime() > Date.now()) {
+      d.setTime(d.getTime() - 86_400_000);
+    }
+    return d;
+  })();
+  const DEMO_REPORTS = [
+    {
+      id: 'report-weekly-fleet',
+      name: 'Weekly fleet health',
+      description: 'Offline devices, battery, alert count',
+      kind: 'fleet',
+      rangeDays: 7,
+      deviceId: null,
+      schedule: 'weekly',
+      scheduleTime: '08:00',
+      scheduleDay: 1,
+      recipients: ['owner@sensorgrid.demo'],
+      enabled: true,
+      lastRunAt: lastMondayRun,
+      nextRunAt: nextWeekly(1, 8, 0),
+      lastRunNote:
+        'Export ready in Reports · email not sent (no mail provider configured) · recipients: owner@sensorgrid.demo',
+    },
+    {
+      id: 'report-monthly-energy',
+      name: 'Monthly energy',
+      description: 'kWh + cost by device',
+      kind: 'energy',
+      rangeDays: 30,
+      deviceId: null,
+      schedule: 'monthly',
+      scheduleTime: '00:05',
+      scheduleDay: 1,
+      recipients: ['owner@sensorgrid.demo', 'rahim@sensorgrid.demo'],
+      enabled: true,
+      lastRunAt: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1, 0, 5)),
+      nextRunAt: nextMonthly(1, 0, 5),
+      lastRunNote:
+        'Export ready in Reports · email not sent (no mail provider configured) · recipients: owner@sensorgrid.demo, rahim@sensorgrid.demo',
+    },
+    {
+      id: 'report-greenhouse-daily',
+      name: 'Greenhouse daily',
+      description: 'Temp/humidity min-max-avg',
+      kind: 'telemetry',
+      rangeDays: 1,
+      deviceId: 'dev-greenhouse-esp',
+      schedule: 'daily',
+      scheduleTime: '21:00',
+      scheduleDay: null,
+      recipients: ['nusrat@sensorgrid.demo'],
+      enabled: false,
+      lastRunAt: null,
+      nextRunAt: null,
+      lastRunNote: null,
+    },
+  ];
+  for (const report of DEMO_REPORTS) {
+    const fields = {
+      organizationId: org.id,
+      createdById: user.id,
+      deviceId: report.deviceId,
+      name: report.name,
+      description: report.description,
+      kind: report.kind,
+      format: 'csv',
+      rangeDays: report.rangeDays,
+      schedule: report.schedule,
+      scheduleTime: report.scheduleTime,
+      scheduleDay: report.scheduleDay,
+      recipients: JSON.stringify(report.recipients),
+      enabled: report.enabled,
+      lastRunAt: report.lastRunAt,
+      nextRunAt: report.nextRunAt,
+      lastRunNote: report.lastRunNote,
+    };
+    await db.reportConfig.upsert({
+      where: { id: report.id },
+      update: fields,
+      create: { id: report.id, ...fields },
+    });
+  }
+
+  // Recent-exports log with real row counts/byte sizes measured from the
+  // seeded data (hourly-aggregate telemetry CSV + 30d alert CSV), so the
+  // numbers on screen are the numbers a re-download regenerates.
+  const exportWindowEnd = new Date();
+  const telemetryWindowStart = new Date(exportWindowEnd.getTime() - 7 * 86_400_000);
+  const seededAggregates = await db.telemetryAggregate.findMany({
+    where: { bucket: 'hour', bucketStart: { gte: telemetryWindowStart, lt: exportWindowEnd } },
+    orderBy: { bucketStart: 'asc' },
+  });
+  const deviceNameById = new Map(DEVICES.map((d) => [d.id, d.name]));
+  const telemetryCsvBytes = Buffer.byteLength(
+    [
+      'bucket_start_utc,device_id,device_name,sensor,avg,min,max,samples',
+      ...seededAggregates.map((a) =>
+        [
+          a.bucketStart.toISOString(),
+          a.deviceId,
+          deviceNameById.get(a.deviceId) ?? '',
+          a.sensorKey,
+          a.avg,
+          a.min,
+          a.max,
+          a.count,
+        ].join(',')
+      ),
+    ].join('\r\n') + '\r\n',
+    'utf8'
+  );
+  const dayStamp = (d: Date) => d.toISOString().slice(0, 10);
+  await db.reportExport.create({
+    data: {
+      id: 'export-demo-telemetry',
+      organizationId: org.id,
+      createdById: user.id,
+      kind: 'telemetry',
+      format: 'csv',
+      filename: `telemetry-${dayStamp(telemetryWindowStart)}_${dayStamp(exportWindowEnd)}.csv`,
+      rangeLabel: '7 days',
+      rangeStart: telemetryWindowStart,
+      rangeEnd: exportWindowEnd,
+      rowCount: seededAggregates.length,
+      byteSize: telemetryCsvBytes,
+      source: 'manual',
+      status: 'COMPLETED',
+      createdAt: new Date(Date.now() - 3 * 3_600_000),
+    },
+  });
+  const alertsWindowStart = new Date(exportWindowEnd.getTime() - 30 * 86_400_000);
+  const seededAlerts = await db.alertEvent.findMany({
+    where: {
+      organizationId: org.id,
+      triggeredAt: { gte: alertsWindowStart, lt: exportWindowEnd },
+    },
+    include: { device: { select: { name: true } } },
+    orderBy: { triggeredAt: 'asc' },
+  });
+  const alertsCsvBytes = Buffer.byteLength(
+    [
+      'triggered_at_utc,acknowledged_at_utc,resolved_at_utc,duration_minutes,status,severity,rule,device_id,device_name,acknowledged_by,message',
+      ...seededAlerts.map((e) =>
+        [
+          e.triggeredAt.toISOString(),
+          e.acknowledgedAt?.toISOString() ?? '',
+          e.resolvedAt?.toISOString() ?? '',
+          e.resolvedAt
+            ? Math.round(((e.resolvedAt.getTime() - e.triggeredAt.getTime()) / 60_000) * 10) / 10
+            : '',
+          e.status,
+          e.severity,
+          e.ruleName,
+          e.deviceId ?? '',
+          e.device?.name ?? '',
+          e.acknowledgedBy ?? '',
+          `"${e.message.replace(/"/g, '""')}"`,
+        ].join(',')
+      ),
+    ].join('\r\n') + '\r\n',
+    'utf8'
+  );
+  await db.reportExport.create({
+    data: {
+      id: 'export-demo-alerts',
+      organizationId: org.id,
+      createdById: user.id,
+      kind: 'alerts',
+      format: 'csv',
+      filename: `alerts-${dayStamp(alertsWindowStart)}_${dayStamp(exportWindowEnd)}.csv`,
+      rangeLabel: '30 days',
+      rangeStart: alertsWindowStart,
+      rangeEnd: exportWindowEnd,
+      rowCount: seededAlerts.length,
+      byteSize: alertsCsvBytes,
+      source: 'manual',
+      status: 'COMPLETED',
+      createdAt: new Date(Date.now() - 26 * 3_600_000),
+    },
+  });
+
   console.log('Seed complete.');
   console.log(`  Organization: ${org.name} (${org.slug})`);
   console.log(`  User: ${user.email}`);
@@ -1196,6 +1593,7 @@ async function main() {
   console.log(`  Locations: ${LOCATIONS.length}`);
   console.log(`  Devices: ${DEVICES.length}`);
   console.log('  Developer: 3 API keys (masked) · 2 webhooks · 3 deliveries');
+  console.log('  Reports: 3 saved schedules · 2 logged exports · hourly/daily aggregates');
 }
 
 main()

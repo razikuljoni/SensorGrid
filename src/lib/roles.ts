@@ -157,6 +157,8 @@ export const ROLE_MATRIX: RoleCapability[] = [
   { label: 'View dashboards & telemetry', minimumRole: 'VIEWER' },
   { label: 'Send device commands / apply twin', minimumRole: 'ENGINEER' },
   { label: 'Acknowledge alerts, run scenes', minimumRole: 'OPERATOR' },
+  { label: 'Export reports (CSV/JSON)', minimumRole: 'VIEWER' },
+  { label: 'Schedule reports', minimumRole: 'ENGINEER' },
   { label: 'Manage API keys & webhooks', minimumRole: 'ADMIN' },
   { label: 'Invite / remove members', minimumRole: 'ADMIN' },
 ];

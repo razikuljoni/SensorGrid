@@ -9,6 +9,7 @@ import type {
   DeviceTwinDetailDTO,
   MembersResponseDTO,
   DeveloperResponseDTO,
+  ReportsResponseDTO,
 } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -30,6 +31,7 @@ export const qk = {
   org: ['org'] as const,
   members: ['org', 'members'] as const,
   developer: ['developer'] as const,
+  reports: ['reports'] as const,
   locations: ['locations'] as const,
 };
 
@@ -265,6 +267,20 @@ export function useDeveloper() {
         throw new Error(j?.error ?? 'Failed to load developer settings');
       }
       return (await r.json()) as DeveloperResponseDTO;
+    },
+  });
+}
+
+export function useReports() {
+  return useQuery({
+    queryKey: qk.reports,
+    queryFn: async () => {
+      const r = await fetch('/api/reports');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load reports');
+      }
+      return (await r.json()) as ReportsResponseDTO;
     },
   });
 }
