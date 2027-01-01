@@ -119,7 +119,7 @@ export function inviteRejection(actorRole: OrgRole, inviteRole: OrgRole): string
     return `${ROLE_LABEL[inviteRole]} cannot be granted by invitation`;
   }
   if (ROLE_RANK[inviteRole] > ROLE_RANK[maxGrantableRole(actorRole)]) {
-    return `Role ${actorRole} cannot invite a ${ROLE_LABEL[inviteRole]}`;
+    return `Role ${actorRole} cannot invite a member as ${ROLE_LABEL[inviteRole]}`;
   }
   return null;
 }
