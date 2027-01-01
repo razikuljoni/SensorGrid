@@ -501,7 +501,6 @@ export function FloorplanView() {
               {scope.imageUrl && imageBroken !== scope.id && (
                 // Plain img: the URL is user-supplied metadata, not a Next
                 // image-optimizer source.
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={scope.imageUrl}
                   alt=""

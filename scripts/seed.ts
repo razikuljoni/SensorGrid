@@ -457,7 +457,9 @@ async function main() {
         macAddress: seed.mac,
         battery: seed.battery,
         signal: seed.signal,
-        lastSeen: new Date(Date.now() - Math.random() * 60_000),
+        lastSeen: new Date(
+          Date.now() - (seed.status === 'OFFLINE' ? 2 * 60 * 60_000 : Math.random() * 60_000)
+        ),
         lastHeartbeat: new Date(Date.now() - Math.random() * 30_000),
         tags: JSON.stringify(seed.tags),
         notes: seed.notes ?? null,
@@ -477,7 +479,9 @@ async function main() {
         macAddress: seed.mac,
         battery: seed.battery,
         signal: seed.signal,
-        lastSeen: new Date(Date.now() - Math.random() * 60_000),
+        lastSeen: new Date(
+          Date.now() - (seed.status === 'OFFLINE' ? 2 * 60 * 60_000 : Math.random() * 60_000)
+        ),
         lastHeartbeat: new Date(Date.now() - Math.random() * 30_000),
         tags: JSON.stringify(seed.tags),
         notes: seed.notes ?? null,
