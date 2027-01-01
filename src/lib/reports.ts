@@ -197,7 +197,15 @@ export function nextRunAt(spec: ScheduleSpec, from = new Date()): Date | null {
   return null;
 }
 
-const WEEKDAY_LABEL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+const WEEKDAY_LABEL = [
+  'Sundays',
+  'Mondays',
+  'Tuesdays',
+  'Wednesdays',
+  'Thursdays',
+  'Fridays',
+  'Saturdays',
+];
 
 export function scheduleLabel(spec: ScheduleSpec): string {
   if (spec.schedule === 'none') return 'Manual only';
@@ -285,10 +293,7 @@ export function bucketStart(timestamp: Date, bucket: 'hour' | 'day'): Date {
 export function aggregateReadings(
   readings: Array<{ deviceId: string; sensorKey: string; value: number; timestamp: Date }>
 ): AggregateBucket[] {
-  const groups = new Map<
-    string,
-    { bucket: AggregateBucket; sum: number }
-  >();
+  const groups = new Map<string, { bucket: AggregateBucket; sum: number }>();
   for (const reading of readings) {
     for (const bucket of ['hour', 'day'] as const) {
       const start = bucketStart(reading.timestamp, bucket);

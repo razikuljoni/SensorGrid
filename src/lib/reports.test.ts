@@ -62,7 +62,12 @@ describe('ranges & filenames', () => {
 
   it('names files by kind and window', () => {
     expect(
-      exportFilename('telemetry', 'csv', new Date('2026-12-25T00:00:00Z'), new Date('2027-01-01T00:00:00Z'))
+      exportFilename(
+        'telemetry',
+        'csv',
+        new Date('2026-12-25T00:00:00Z'),
+        new Date('2027-01-01T00:00:00Z')
+      )
     ).toBe('telemetry-2026-12-25_2027-01-01.csv');
   });
 
@@ -85,38 +90,55 @@ describe('schedule maths (UTC)', () => {
   const from = new Date('2027-01-01T12:00:00Z'); // a Friday
 
   it('daily rolls to tomorrow once today has passed', () => {
-    expect(nextRunAt({ schedule: 'daily', scheduleTime: '08:00', scheduleDay: null }, from)?.toISOString()).toBe(
-      '2027-01-02T08:00:00.000Z'
-    );
-    expect(nextRunAt({ schedule: 'daily', scheduleTime: '21:00', scheduleDay: null }, from)?.toISOString()).toBe(
-      '2027-01-01T21:00:00.000Z'
-    );
+    expect(
+      nextRunAt(
+        { schedule: 'daily', scheduleTime: '08:00', scheduleDay: null },
+        from
+      )?.toISOString()
+    ).toBe('2027-01-02T08:00:00.000Z');
+    expect(
+      nextRunAt(
+        { schedule: 'daily', scheduleTime: '21:00', scheduleDay: null },
+        from
+      )?.toISOString()
+    ).toBe('2027-01-01T21:00:00.000Z');
   });
 
   it('weekly finds the next target weekday', () => {
     // Next Monday after Fri 2027-01-01 is 2027-01-04.
-    expect(nextRunAt({ schedule: 'weekly', scheduleTime: '08:00', scheduleDay: 1 }, from)?.toISOString()).toBe(
-      '2027-01-04T08:00:00.000Z'
-    );
+    expect(
+      nextRunAt({ schedule: 'weekly', scheduleTime: '08:00', scheduleDay: 1 }, from)?.toISOString()
+    ).toBe('2027-01-04T08:00:00.000Z');
   });
 
   it('monthly finds the next month-day and clamps to the 28th', () => {
-    expect(nextRunAt({ schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 1 }, from)?.toISOString()).toBe(
-      '2027-02-01T00:05:00.000Z'
-    );
-    expect(nextRunAt({ schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 31 }, from)?.toISOString()).toBe(
-      '2027-01-28T00:05:00.000Z'
-    );
+    expect(
+      nextRunAt({ schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 1 }, from)?.toISOString()
+    ).toBe('2027-02-01T00:05:00.000Z');
+    expect(
+      nextRunAt(
+        { schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 31 },
+        from
+      )?.toISOString()
+    ).toBe('2027-01-28T00:05:00.000Z');
   });
 
   it('unscheduled reports have no next run', () => {
-    expect(nextRunAt({ schedule: 'none', scheduleTime: '08:00', scheduleDay: null }, from)).toBeNull();
+    expect(
+      nextRunAt({ schedule: 'none', scheduleTime: '08:00', scheduleDay: null }, from)
+    ).toBeNull();
   });
 
   it('labels match the design wording', () => {
-    expect(scheduleLabel({ schedule: 'weekly', scheduleTime: '08:00', scheduleDay: 1 })).toBe('Mondays 08:00 UTC');
-    expect(scheduleLabel({ schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 1 })).toBe('1st of month 00:05 UTC');
-    expect(scheduleLabel({ schedule: 'daily', scheduleTime: '21:00', scheduleDay: null })).toBe('Daily 21:00 UTC');
+    expect(scheduleLabel({ schedule: 'weekly', scheduleTime: '08:00', scheduleDay: 1 })).toBe(
+      'Mondays 08:00 UTC'
+    );
+    expect(scheduleLabel({ schedule: 'monthly', scheduleTime: '00:05', scheduleDay: 1 })).toBe(
+      '1st of month 00:05 UTC'
+    );
+    expect(scheduleLabel({ schedule: 'daily', scheduleTime: '21:00', scheduleDay: null })).toBe(
+      'Daily 21:00 UTC'
+    );
   });
 });
 
@@ -156,9 +178,24 @@ describe('aggregate bucketing', () => {
 
   it('groups readings into hour and day buckets with avg/min/max/count', () => {
     const buckets = aggregateReadings([
-      { deviceId: 'd1', sensorKey: 'temperature', value: 20, timestamp: new Date('2027-01-01T13:05:00Z') },
-      { deviceId: 'd1', sensorKey: 'temperature', value: 22, timestamp: new Date('2027-01-01T13:55:00Z') },
-      { deviceId: 'd1', sensorKey: 'temperature', value: 26, timestamp: new Date('2027-01-01T14:05:00Z') },
+      {
+        deviceId: 'd1',
+        sensorKey: 'temperature',
+        value: 20,
+        timestamp: new Date('2027-01-01T13:05:00Z'),
+      },
+      {
+        deviceId: 'd1',
+        sensorKey: 'temperature',
+        value: 22,
+        timestamp: new Date('2027-01-01T13:55:00Z'),
+      },
+      {
+        deviceId: 'd1',
+        sensorKey: 'temperature',
+        value: 26,
+        timestamp: new Date('2027-01-01T14:05:00Z'),
+      },
     ]);
     const hour13 = buckets.find((b) => b.bucket === 'hour' && b.bucketStart.getUTCHours() === 13);
     expect(hour13).toMatchObject({ avg: 21, min: 20, max: 22, count: 2 });

@@ -180,7 +180,9 @@ export function ReportsView() {
         energyRate: kind === 'energy' && energyRate ? Number(energyRate) : null,
       });
       toast.success(`${REPORT_KIND_LABEL[kind]} downloaded`, {
-        description: rows ? `${Number(rows).toLocaleString()} rows · logged in Recent exports` : undefined,
+        description: rows
+          ? `${Number(rows).toLocaleString()} rows · logged in Recent exports`
+          : undefined,
       });
       await refresh();
     } catch (err) {
@@ -347,11 +349,7 @@ export function ReportsView() {
     );
   }
 
-  const rangeSelect = (
-    value: number,
-    onChange: (days: number) => void,
-    label: string
-  ) => (
+  const rangeSelect = (value: number, onChange: (days: number) => void, label: string) => (
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
       <SelectTrigger className={pillSelectClass} aria-label={label}>
         <SelectValue />
@@ -428,10 +426,7 @@ export function ReportsView() {
           <p className="mt-1.5 flex-1 text-sm text-text-muted">
             All sensors, any range, CSV or JSON. Uses hourly aggregates for long ranges.
             {data.aggregates.hourBuckets > 0 && (
-              <>
-                {' '}
-                {data.aggregates.hourBuckets.toLocaleString()} hourly buckets ready.
-              </>
+              <> {data.aggregates.hourBuckets.toLocaleString()} hourly buckets ready.</>
             )}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -508,9 +503,9 @@ export function ReportsView() {
             {rangeSelect(energyRange, setEnergyRange, 'Energy range')}
             {deviceSelect(energyDevice, setEnergyDevice, powerDevices, 'Energy device')}
             <Input
-              className="h-8 w-24 rounded-full px-3 text-xs"
+              className="h-8 w-32 rounded-full px-3 text-xs"
               inputMode="decimal"
-              placeholder={`Rate/kWh (${data.defaultEnergyRate})`}
+              placeholder={`Rate/kWh · ${data.defaultEnergyRate}`}
               value={energyRate}
               onChange={(e) => setEnergyRate(e.target.value)}
               aria-label="Price per kWh"
@@ -566,12 +561,15 @@ export function ReportsView() {
                         `${REPORT_KIND_LABEL[config.kind]} · last ${config.rangeDays} days${config.deviceName ? ` · ${config.deviceName}` : ''}`}
                     </p>
                     {config.lastRunNote && (
-                      <p className="mt-0.5 max-w-[340px] truncate text-[11px] text-text-muted" title={config.lastRunNote}>
+                      <p
+                        className="mt-0.5 max-w-[340px] truncate text-[11px] text-text-muted"
+                        title={config.lastRunNote}
+                      >
                         {config.lastRunNote}
                       </p>
                     )}
                   </td>
-                  <td className="px-3 py-3.5 text-text-secondary">
+                  <td className="whitespace-nowrap px-3 py-3.5 text-text-secondary">
                     {config.scheduleLabel}
                     {config.enabled && config.nextRunAt && (
                       <p className="mt-0.5 text-[11px] text-text-muted">
@@ -579,10 +577,13 @@ export function ReportsView() {
                       </p>
                     )}
                   </td>
-                  <td className="max-w-[220px] truncate px-3 py-3.5 text-text-secondary" title={config.recipients.join(', ')}>
+                  <td
+                    className="max-w-[220px] truncate px-3 py-3.5 text-text-secondary"
+                    title={config.recipients.join(', ')}
+                  >
                     {config.recipients.length ? config.recipients.join(', ') : '—'}
                   </td>
-                  <td className="px-3 py-3.5 text-text-secondary">
+                  <td className="whitespace-nowrap px-3 py-3.5 text-text-secondary">
                     {dateTimeLabel(config.lastRunAt)}
                   </td>
                   <td className="px-3 py-3.5">
@@ -738,8 +739,8 @@ export function ReportsView() {
           </table>
         </div>
         <p className="px-5 pb-4 text-[11px] text-text-muted">
-          Re-download regenerates the file for the recorded window, so it reflects current data
-          for that window.
+          Re-download regenerates the file for the recorded window, so it reflects current data for
+          that window.
         </p>
       </Card>
 
@@ -883,13 +884,19 @@ export function ReportsView() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
-                        (day, i) => (
-                          <SelectItem key={day} value={String(i)}>
-                            {day}
-                          </SelectItem>
-                        )
-                      )}
+                      {[
+                        'Sunday',
+                        'Monday',
+                        'Tuesday',
+                        'Wednesday',
+                        'Thursday',
+                        'Friday',
+                        'Saturday',
+                      ].map((day, i) => (
+                        <SelectItem key={day} value={String(i)}>
+                          {day}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </label>
@@ -902,9 +909,7 @@ export function ReportsView() {
                     min={1}
                     max={28}
                     value={form.scheduleDay}
-                    onChange={(e) =>
-                      setForm({ ...form, scheduleDay: Number(e.target.value) || 1 })
-                    }
+                    onChange={(e) => setForm({ ...form, scheduleDay: Number(e.target.value) || 1 })}
                   />
                 </label>
               )}
@@ -950,7 +955,10 @@ export function ReportsView() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deleteTarget?.name}”?</AlertDialogTitle>

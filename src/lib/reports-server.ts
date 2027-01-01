@@ -20,11 +20,7 @@ import {
   type ReportKind,
   type ReportSchedule,
 } from '@/lib/reports';
-import type {
-  ReportConfigDTO,
-  ReportExportDTO,
-  ReportsResponseDTO,
-} from '@/lib/types';
+import type { ReportConfigDTO, ReportExportDTO, ReportsResponseDTO } from '@/lib/types';
 
 // ─── Reports server engine ───────────────────────────────────────────────────
 // Export generation (telemetry raw/hourly-aggregate, alerts, energy, fleet),
@@ -303,7 +299,16 @@ export async function generateExport(
       });
       truncated = aggregates.length > MAX_EXPORT_ROWS;
       const kept = aggregates.slice(0, MAX_EXPORT_ROWS);
-      headers = ['bucket_start_utc', 'device_id', 'device_name', 'sensor', 'avg', 'min', 'max', 'samples'];
+      headers = [
+        'bucket_start_utc',
+        'device_id',
+        'device_name',
+        'sensor',
+        'avg',
+        'min',
+        'max',
+        'samples',
+      ];
       records = kept.map((a) => ({
         bucket_start_utc: a.bucketStart.toISOString(),
         device_id: a.deviceId,
@@ -590,9 +595,10 @@ export function validateConfigInput(
   if (schedule !== 'none' && recipients.length === 0) {
     return { error: 'A scheduled report needs at least one recipient' };
   }
-  const energyRateRaw = body.energyRate === null || body.energyRate === undefined || body.energyRate === ''
-    ? null
-    : Number(body.energyRate);
+  const energyRateRaw =
+    body.energyRate === null || body.energyRate === undefined || body.energyRate === ''
+      ? null
+      : Number(body.energyRate);
   if (energyRateRaw !== null && (!Number.isFinite(energyRateRaw) || energyRateRaw < 0)) {
     return { error: 'energyRate must be a non-negative number' };
   }
@@ -717,7 +723,12 @@ export async function runDueReports(now = new Date()): Promise<{
           createdById: config.createdById,
           kind,
           format: normalizeFormat(kind, config.format),
-          filename: exportFilename(kind, normalizeFormat(kind, config.format), rangeStart, rangeEnd),
+          filename: exportFilename(
+            kind,
+            normalizeFormat(kind, config.format),
+            rangeStart,
+            rangeEnd
+          ),
           rangeLabel: rangeLabel(config.rangeDays),
           rangeStart,
           rangeEnd,

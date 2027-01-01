@@ -518,10 +518,7 @@ async function main() {
                 ? Math.max(0, Math.sin(((hourOfDay - 6) / 12) * Math.PI)) * 500 - 200
                 : 0;
         const noise = (Math.random() - 0.5) * (sensor.key === 'light' ? 100 : 2);
-        const value = Math.max(
-          0,
-          Math.round((baseValue + dailySwing + noise) * 100) / 100
-        );
+        const value = Math.max(0, Math.round((baseValue + dailySwing + noise) * 100) / 100);
         const quality = Math.random() > 0.97 ? 'ESTIMATED' : 'GOOD';
         telemetryRows.push({
           deviceId: device.id,
@@ -719,15 +716,87 @@ async function main() {
   // Resolved alert history across the last 30 days, so the Alert history
   // export has real triggered → acknowledged → resolved rows with durations.
   const ALERT_HISTORY = [
-    { ruleId: 'rule-temp-high', deviceId: 'dev-living-esp32', ruleName: 'High Temperature', severity: 'WARNING', daysAgo: 2, durationMin: 47, message: 'Living room temperature exceeded 30C threshold.' },
-    { ruleId: 'rule-co2-high', deviceId: 'dev-kitchen-rpi', ruleName: 'Elevated CO2', severity: 'WARNING', daysAgo: 4, durationMin: 32, message: 'Kitchen CO2 exceeded 1000 ppm.' },
-    { ruleId: 'rule-temp-critical', deviceId: 'dev-server-gateway', ruleName: 'Critical Server Temp', severity: 'CRITICAL', daysAgo: 6, durationMin: 118, message: 'Server room temperature exceeded 60C threshold.' },
-    { ruleId: 'rule-soil-dry', deviceId: 'dev-greenhouse-esp', ruleName: 'Dry Soil', severity: 'INFO', daysAgo: 8, durationMin: 360, message: 'Greenhouse soil moisture below 30%.' },
-    { ruleId: 'rule-battery-low', deviceId: 'dev-greenhouse-esp', ruleName: 'Battery Below 20%', severity: 'WARNING', daysAgo: 11, durationMin: 1440, message: 'Greenhouse Monitor battery below 20%.' },
-    { ruleId: 'rule-temp-high', deviceId: 'dev-living-esp32', ruleName: 'High Temperature', severity: 'WARNING', daysAgo: 14, durationMin: 58, message: 'Living room temperature exceeded 30C threshold.' },
-    { ruleId: 'rule-humidity-low', deviceId: 'dev-living-esp32', ruleName: 'Low Humidity', severity: 'INFO', daysAgo: 18, durationMin: 210, message: 'Living room humidity below 30%.' },
-    { ruleId: 'rule-co2-high', deviceId: 'dev-kitchen-rpi', ruleName: 'Elevated CO2', severity: 'WARNING', daysAgo: 22, durationMin: 26, message: 'Kitchen CO2 exceeded 1000 ppm.' },
-    { ruleId: 'rule-device-offline', deviceId: 'dev-garage-generic', ruleName: 'Garage Device Offline', severity: 'CRITICAL', daysAgo: 26, durationMin: 95, message: 'Garage Door Controller offline for over 5 minutes.' },
+    {
+      ruleId: 'rule-temp-high',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'High Temperature',
+      severity: 'WARNING',
+      daysAgo: 2,
+      durationMin: 47,
+      message: 'Living room temperature exceeded 30C threshold.',
+    },
+    {
+      ruleId: 'rule-co2-high',
+      deviceId: 'dev-kitchen-rpi',
+      ruleName: 'Elevated CO2',
+      severity: 'WARNING',
+      daysAgo: 4,
+      durationMin: 32,
+      message: 'Kitchen CO2 exceeded 1000 ppm.',
+    },
+    {
+      ruleId: 'rule-temp-critical',
+      deviceId: 'dev-server-gateway',
+      ruleName: 'Critical Server Temp',
+      severity: 'CRITICAL',
+      daysAgo: 6,
+      durationMin: 118,
+      message: 'Server room temperature exceeded 60C threshold.',
+    },
+    {
+      ruleId: 'rule-soil-dry',
+      deviceId: 'dev-greenhouse-esp',
+      ruleName: 'Dry Soil',
+      severity: 'INFO',
+      daysAgo: 8,
+      durationMin: 360,
+      message: 'Greenhouse soil moisture below 30%.',
+    },
+    {
+      ruleId: 'rule-battery-low',
+      deviceId: 'dev-greenhouse-esp',
+      ruleName: 'Battery Below 20%',
+      severity: 'WARNING',
+      daysAgo: 11,
+      durationMin: 1440,
+      message: 'Greenhouse Monitor battery below 20%.',
+    },
+    {
+      ruleId: 'rule-temp-high',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'High Temperature',
+      severity: 'WARNING',
+      daysAgo: 14,
+      durationMin: 58,
+      message: 'Living room temperature exceeded 30C threshold.',
+    },
+    {
+      ruleId: 'rule-humidity-low',
+      deviceId: 'dev-living-esp32',
+      ruleName: 'Low Humidity',
+      severity: 'INFO',
+      daysAgo: 18,
+      durationMin: 210,
+      message: 'Living room humidity below 30%.',
+    },
+    {
+      ruleId: 'rule-co2-high',
+      deviceId: 'dev-kitchen-rpi',
+      ruleName: 'Elevated CO2',
+      severity: 'WARNING',
+      daysAgo: 22,
+      durationMin: 26,
+      message: 'Kitchen CO2 exceeded 1000 ppm.',
+    },
+    {
+      ruleId: 'rule-device-offline',
+      deviceId: 'dev-garage-generic',
+      ruleName: 'Garage Device Offline',
+      severity: 'CRITICAL',
+      daysAgo: 26,
+      durationMin: 95,
+      message: 'Garage Door Controller offline for over 5 minutes.',
+    },
   ];
   for (const event of ALERT_HISTORY) {
     const triggeredAt = new Date(Date.now() - event.daysAgo * 86_400_000);
