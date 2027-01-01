@@ -1,11 +1,4 @@
-import { LandingNav } from '@/components/landing/landing-nav';
-import { HeroSection } from '@/components/landing/hero-section';
-import { ObjectModelSection } from '@/components/landing/object-model-section';
-import { LiveDemoSection } from '@/components/landing/live-demo-section';
-import { FeaturePreviewsSection } from '@/components/landing/feature-previews-section';
-import { HowItWorksSection } from '@/components/landing/how-it-works-section';
-import { SelfHostingFaqSection } from '@/components/landing/self-hosting-faq-section';
-import { LandingMotionController } from '@/components/landing/motion-controller';
+import { LandingRedesign } from '@/components/landing/landing-redesign';
 
 export default function LandingPage() {
   const jsonLd = {
@@ -33,21 +26,12 @@ export default function LandingPage() {
   };
 
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-background text-foreground">
+    <div id="top" className="min-h-screen bg-sg-canvas text-sg-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <LandingNav />
-      <main id="main-content" className="flex-1">
-        <HeroSection />
-        <ObjectModelSection />
-        <LiveDemoSection />
-        <FeaturePreviewsSection />
-        <HowItWorksSection />
-        <SelfHostingFaqSection />
-      </main>
-      <LandingMotionController />
+      <LandingRedesign />
     </div>
   );
 }
