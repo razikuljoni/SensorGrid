@@ -74,10 +74,7 @@ export interface MemberGuardContext {
  * Returns a human-readable rejection reason, or null when the role change is
  * allowed. The API returns the reason verbatim; the UI uses it as a tooltip.
  */
-export function roleChangeRejection(
-  ctx: MemberGuardContext,
-  newRole: OrgRole
-): string | null {
+export function roleChangeRejection(ctx: MemberGuardContext, newRole: OrgRole): string | null {
   if (!canManageMembers(ctx.actorRole)) {
     return `Role ${ctx.actorRole} cannot change member roles`;
   }

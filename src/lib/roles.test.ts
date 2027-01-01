@@ -49,21 +49,19 @@ describe('roleChangeRejection', () => {
   });
 
   it('blocks admins from touching owners or granting ADMIN/OWNER', () => {
-    expect(
-      roleChangeRejection(ctx({ actorRole: 'ADMIN', targetRole: 'OWNER' }), 'VIEWER')
-    ).toMatch(/Only an owner/);
+    expect(roleChangeRejection(ctx({ actorRole: 'ADMIN', targetRole: 'OWNER' }), 'VIEWER')).toMatch(
+      /Only an owner/
+    );
     expect(roleChangeRejection(ctx({ actorRole: 'ADMIN' }), 'ADMIN')).toMatch(/cannot grant/);
     expect(roleChangeRejection(ctx({ actorRole: 'ADMIN' }), 'OWNER')).toMatch(/cannot grant/);
     expect(roleChangeRejection(ctx({ actorRole: 'ADMIN' }), 'ENGINEER')).toBeNull();
   });
 
   it('protects the last owner from demotion', () => {
-    expect(
-      roleChangeRejection(ctx({ targetRole: 'OWNER', ownerCount: 1 }), 'ADMIN')
-    ).toMatch(/last owner/);
-    expect(
-      roleChangeRejection(ctx({ targetRole: 'OWNER', ownerCount: 2 }), 'ADMIN')
-    ).toBeNull();
+    expect(roleChangeRejection(ctx({ targetRole: 'OWNER', ownerCount: 1 }), 'ADMIN')).toMatch(
+      /last owner/
+    );
+    expect(roleChangeRejection(ctx({ targetRole: 'OWNER', ownerCount: 2 }), 'ADMIN')).toBeNull();
   });
 });
 
@@ -129,12 +127,8 @@ describe('ROLE_MATRIX', () => {
   it('matches the enforced minimum roles', () => {
     const byLabel = Object.fromEntries(ROLE_MATRIX.map((c) => [c.label, c]));
     expect(roleHasCapability('VIEWER', byLabel['View dashboards & telemetry'])).toBe(true);
-    expect(roleHasCapability('OPERATOR', byLabel['Send device commands / apply twin'])).toBe(
-      false
-    );
-    expect(roleHasCapability('ENGINEER', byLabel['Send device commands / apply twin'])).toBe(
-      true
-    );
+    expect(roleHasCapability('OPERATOR', byLabel['Send device commands / apply twin'])).toBe(false);
+    expect(roleHasCapability('ENGINEER', byLabel['Send device commands / apply twin'])).toBe(true);
     expect(roleHasCapability('OPERATOR', byLabel['Acknowledge alerts, run scenes'])).toBe(true);
     expect(roleHasCapability('ENGINEER', byLabel['Invite / remove members'])).toBe(false);
     expect(roleHasCapability('ADMIN', byLabel['Invite / remove members'])).toBe(true);

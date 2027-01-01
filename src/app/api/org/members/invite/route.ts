@@ -2,12 +2,7 @@ import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { ok, error } from '@/lib/api';
 import { resolveActor } from '@/lib/actor';
-import {
-  inviteRejection,
-  isOrgRole,
-  isValidEmail,
-  normalizeEmail,
-} from '@/lib/roles';
+import { inviteRejection, isOrgRole, isValidEmail, normalizeEmail } from '@/lib/roles';
 import {
   auditMemberAction,
   inviteExpiry,

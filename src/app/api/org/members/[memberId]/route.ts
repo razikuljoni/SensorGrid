@@ -50,11 +50,17 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ memberId:
       where: { id: memberId },
       data: { role: newRole },
     });
-    await auditMemberAction(actor, 'member.role.update', target.member.userId, target.member.user.name, {
-      email: target.member.user.email,
-      from: target.member.role,
-      to: newRole,
-    });
+    await auditMemberAction(
+      actor,
+      'member.role.update',
+      target.member.userId,
+      target.member.user.name,
+      {
+        email: target.member.user.email,
+        from: target.member.role,
+        to: newRole,
+      }
+    );
   }
 
   return ok(await loadMembersResponse(actor));

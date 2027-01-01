@@ -16,10 +16,7 @@ export const dynamic = 'force-dynamic';
 // a mailer means minting a fresh link: the token rotates (the old link stops
 // working immediately) and the 7-day expiry restarts. The caller shares the
 // new link themselves; no email is sent.
-export async function POST(
-  _req: NextRequest,
-  ctx: { params: Promise<{ invitationId: string }> }
-) {
+export async function POST(_req: NextRequest, ctx: { params: Promise<{ invitationId: string }> }) {
   const { invitationId } = await ctx.params;
   const actor = await resolveActor();
   if (!actor) return error('Not signed in', 401);
