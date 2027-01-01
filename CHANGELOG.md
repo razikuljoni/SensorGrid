@@ -5,7 +5,7 @@ All notable changes to **SensorGrid** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2027-01-02
 
 ### Added
 
@@ -32,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed unverified shareable-read-only-link and demo tour claims.
 - `.env.example`: documented `CRON_SECRET` and
   `SENSORGRID_ALLOW_PRIVATE_WEBHOOKS`; dropped unused realtime URL vars.
+
+### Fixed
+
+- Logout from the demo dashboard now returns to the landing page.
+- Vercel cron schedules changed to daily (Hobby plan limit) so
+  deployments succeed again.
+- Stopped tracking `.env` in git (stale SQLite placeholder only);
+  `allowedDevOrigins` added for localhost and LAN development.
 
 ## [1.0.0] - 2026-09-12
 
