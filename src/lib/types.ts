@@ -97,6 +97,34 @@ export interface DeviceTwinDTO {
   updatedAt: string;
 }
 
+export interface TwinDeltaEntryDTO {
+  key: string;
+  desired: unknown;
+  reported: unknown;
+  kind: 'changed' | 'not-reported';
+}
+
+export type TwinSyncStatus = 'APPLIED' | 'PENDING' | 'SUPERSEDED' | 'FAILED' | 'SAVED';
+
+export interface TwinHistoryEntryDTO {
+  id: string;
+  at: string;
+  actorName: string;
+  changes: Array<{ key: string; from: unknown; to: unknown }>;
+  status: TwinSyncStatus;
+  commandId: string | null;
+}
+
+/** GET /api/devices/[deviceId]/twin — twin plus delta, history, and access. */
+export interface DeviceTwinDetailDTO extends DeviceTwinDTO {
+  delta: TwinDeltaEntryDTO[];
+  pendingCount: number;
+  inSync: boolean;
+  history: TwinHistoryEntryDTO[];
+  role: OrgRole;
+  canEdit: boolean;
+}
+
 export interface TelemetryPointDTO {
   id: string;
   deviceId: string;
