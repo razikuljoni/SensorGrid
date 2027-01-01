@@ -289,7 +289,7 @@ export function DeviceTwinTab({ device }: { device: DeviceDTO }) {
       {!canEdit && (
         <p className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-text-secondary">
           <Lock className="size-3.5 shrink-0" />
-          Your role ({twin.role}) can view the twin but not edit desired state. OPERATOR or above
+          Your role ({twin.role}) can view the twin but not edit desired state. ENGINEER or above
           can apply deltas.
         </p>
       )}
