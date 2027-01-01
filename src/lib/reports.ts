@@ -241,29 +241,55 @@ export interface EnergySummary {
  * was offline for a day did not draw the interpolated load), so the result
  * is a lower bound and `coveredHours` says how much of the window it spans.
  */
-export function summarizeEnergy(samples: PowerSample[], maxGapMinutes = 120): EnergySummary {
+export interface PowerSegment {
+  start: Date;
+  end: Date;
+  startWatts: number;
+  endWatts: number;
+}
+
+/**
+ * Consecutive-sample segments that may be integrated across: gaps longer
+ * than `maxGapMinutes` (device offline) and non-positive gaps are dropped.
+ * This is the shared core of every energy number in SensorGrid — the
+ * Reports energy export (summarizeEnergy below) and the Energy screen
+ * (window-clipped integration in src/lib/energy.ts) both build on it, so
+ * the two can never disagree about what a gap means.
+ */
+export function powerSegments(samples: PowerSample[], maxGapMinutes = 120): PowerSegment[] {
   const sorted = [...samples].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
-  if (sorted.length === 0) {
+  const segments: PowerSegment[] = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const gapMs = sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime();
+    if (gapMs <= 0 || gapMs > maxGapMinutes * 60_000) continue;
+    segments.push({
+      start: sorted[i - 1].timestamp,
+      end: sorted[i].timestamp,
+      startWatts: sorted[i - 1].watts,
+      endWatts: sorted[i].watts,
+    });
+  }
+  return segments;
+}
+
+export function summarizeEnergy(samples: PowerSample[], maxGapMinutes = 120): EnergySummary {
+  if (samples.length === 0) {
     return { kwh: 0, avgWatts: 0, peakWatts: 0, samples: 0, coveredHours: 0 };
   }
   let wattHours = 0;
   let coveredMs = 0;
-  let peak = 0;
-  let sum = 0;
-  for (let i = 0; i < sorted.length; i++) {
-    peak = Math.max(peak, sorted[i].watts);
-    sum += sorted[i].watts;
-    if (i === 0) continue;
-    const gapMs = sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime();
-    if (gapMs <= 0 || gapMs > maxGapMinutes * 60_000) continue;
-    wattHours += ((sorted[i - 1].watts + sorted[i].watts) / 2) * (gapMs / 3_600_000);
+  for (const segment of powerSegments(samples, maxGapMinutes)) {
+    const gapMs = segment.end.getTime() - segment.start.getTime();
+    wattHours += ((segment.startWatts + segment.endWatts) / 2) * (gapMs / 3_600_000);
     coveredMs += gapMs;
   }
+  const peak = Math.max(...samples.map((s) => s.watts));
+  const sum = samples.reduce((total, s) => total + s.watts, 0);
   return {
     kwh: Math.round((wattHours / 1000) * 1000) / 1000,
-    avgWatts: Math.round((sum / sorted.length) * 10) / 10,
+    avgWatts: Math.round((sum / samples.length) * 10) / 10,
     peakWatts: Math.round(peak * 10) / 10,
-    samples: sorted.length,
+    samples: samples.length,
     coveredHours: Math.round((coveredMs / 3_600_000) * 10) / 10,
   };
 }

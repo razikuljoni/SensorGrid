@@ -566,3 +566,85 @@ export interface FloorplanResponseDTO {
   devices: FloorplanDeviceDTO[];
   tree: LocationTreeNodeDTO[];
 }
+
+// ─── Energy ──────────────────────────────────────────────────────────────────
+
+export type EnergyRangeDTO = 'today' | '7d' | '30d';
+export type EnergyCurrencyDTO = 'BDT' | 'USD' | 'EUR' | 'GBP' | 'INR';
+
+export interface EnergyTariffDTO {
+  tariffPerKwh: number;
+  currency: EnergyCurrencyDTO;
+  /** Where the tariff came from: saved org setting, env var, or built-in. */
+  source: 'organization' | 'environment' | 'default';
+  /** IANA timezone defining Today / daily-bar day boundaries. */
+  timezone: string;
+}
+
+export interface EnergyDeviceDTO {
+  id: string;
+  name: string;
+  status: DeviceStatus;
+  locationName: string | null;
+  kwh: number;
+  /** Estimated cost at the org tariff. */
+  cost: number;
+  /** Share of the fleet total in this window, %. */
+  sharePercent: number;
+  avgWatts: number;
+  peakWatts: number;
+  samples: number;
+  coveredHours: number;
+  coveragePercent: number | null;
+  /** Latest power reading, however old; null = never reported. */
+  liveWatts: number | null;
+  liveAt: string | null;
+  /** True when liveWatts is fresh enough to count as live draw. */
+  liveFresh: boolean;
+}
+
+export interface EnergyDayDTO {
+  /** Local date key in the org timezone, e.g. '2027-01-01'. */
+  date: string;
+  label: string;
+  kwh: number;
+  cost: number;
+  isToday: boolean;
+  coveragePercent: number | null;
+}
+
+/** GET /api/energy?range=today|7d|30d — everything the Energy screen renders. */
+export interface EnergyResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canEditTariff: boolean };
+  range: EnergyRangeDTO;
+  windowStart: string;
+  windowEnd: string;
+  tariff: EnergyTariffDTO;
+  totals: {
+    kwh: number;
+    /** Estimated cost at the org tariff. */
+    cost: number;
+    previousKwh: number;
+    /** % vs the equal-duration previous window; null = nothing to compare. */
+    changePercent: number | null;
+    coveredHours: number;
+    windowHours: number;
+    coveragePercent: number | null;
+    samples: number;
+  };
+  live: {
+    /** Sum of fresh (≤15 min) latest readings; null = none fresh. */
+    watts: number | null;
+    reportingDevices: number;
+    powerDevices: number;
+    /** Newest power reading across the fleet, fresh or not. */
+    latestAt: string | null;
+  };
+  /** Power-reporting devices, biggest consumer first. */
+  devices: EnergyDeviceDTO[];
+  /** Devices without a power sensor — excluded, never estimated. */
+  excludedDevices: number;
+  totalDevices: number;
+  days: EnergyDayDTO[];
+}
