@@ -17,6 +17,7 @@ import {
   Bell,
   Braces,
   Cpu,
+  FileText,
   Gauge,
   LayoutDashboard,
   Search,
@@ -73,6 +74,13 @@ const JUMPS: JumpItem[] = [
     hint: 'Send device commands',
     view: 'command-console',
     icon: Terminal,
+  },
+  {
+    id: 'reports',
+    label: 'Reports',
+    hint: 'Exports & scheduled summaries',
+    view: 'reports',
+    icon: FileText,
   },
   {
     id: 'developer',

@@ -14,6 +14,7 @@ import { AlertsView } from '@/components/views/alerts-view';
 import CommandConsoleView from '@/components/views/command-console-view';
 import { MembersView } from '@/components/views/members-view';
 import { DeveloperView } from '@/components/views/developer-view';
+import { ReportsView } from '@/components/views/reports-view';
 import { NotificationsView } from '@/components/views/notifications-view';
 import { ActivityView } from '@/components/views/activity-view';
 import { SettingsView } from '@/components/views/settings-view';
@@ -40,6 +41,8 @@ function ViewRouter() {
       return <AlertsView />;
     case 'command-console':
       return <CommandConsoleView />;
+    case 'reports':
+      return <ReportsView />;
     case 'developer':
       return <DeveloperView />;
     case 'members':
@@ -79,6 +82,7 @@ export default function AppDashboard() {
       'automations',
       'alerts',
       'command-console',
+      'reports',
       'developer',
       'members',
       'notifications',
