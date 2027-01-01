@@ -1849,7 +1849,7 @@ async function main() {
     },
   ];
   for (const scene of DEMO_SCENES) {
-    const { actions, ...fields } = scene;
+    const { actions, id: _sceneId, ...fields } = scene;
     await db.scene.upsert({
       where: { id: scene.id },
       update: { organizationId: org.id, createdById: user.id, ...fields },

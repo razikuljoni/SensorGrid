@@ -11,6 +11,7 @@ export type ViewKey =
   | 'floorplan'
   | 'energy'
   | 'automations'
+  | 'scenes'
   | 'alerts'
   | 'command-console'
   | 'reports'
