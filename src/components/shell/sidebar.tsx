@@ -17,6 +17,7 @@ import {
   Settings,
   Terminal,
   User,
+  Users,
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   group: 'overview' | 'operations' | 'system';
+  isNew?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -77,6 +79,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'automations', label: 'Automations', icon: Zap, group: 'operations' },
   { key: 'alerts', label: 'Alerts', icon: AlertTriangle, group: 'operations' },
   { key: 'command-console', label: 'Command Console', icon: Terminal, group: 'operations' },
+  { key: 'members', label: 'Members', icon: Users, group: 'system', isNew: true },
   { key: 'notifications', label: 'Notifications', icon: Bell, group: 'system' },
   { key: 'activity', label: 'Activity Log', icon: Activity, group: 'system' },
   { key: 'settings', label: 'Settings', icon: Settings, group: 'system' },
@@ -242,6 +245,14 @@ export function Sidebar() {
                         className={cn('size-4 shrink-0', active && 'text-sidebar-primary')}
                       />
                       <span className="truncate">{item.label}</span>
+                      {item.isNew && (
+                        <Badge
+                          variant="outline"
+                          className="ml-auto h-4 border-success/40 bg-success/10 px-1 text-[9px] font-semibold text-success"
+                        >
+                          NEW
+                        </Badge>
+                      )}
                       {item.key === 'alerts' && <SidebarAlertBadge />}
                       {item.key === 'notifications' && <SidebarNotifBadge />}
                       {active && (

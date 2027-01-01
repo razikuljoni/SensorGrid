@@ -7,10 +7,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useOrg } from '@/lib/hooks';
+import { useAppStore } from '@/lib/store';
 import { Cpu, KeyRound, MapPin, Users, Zap } from 'lucide-react';
 
 export function SettingsView() {
   const { data, isLoading } = useOrg();
+  const setView = useAppStore((s) => s.setView);
   const org = data?.organization;
   const members = data?.members ?? [];
   const stats = data?.stats;
@@ -90,8 +92,13 @@ export function SettingsView() {
               ))}
             </ul>
           )}
-          <Button variant="outline" size="sm" className="mt-3 text-xs" disabled>
-            Invite member (coming soon)
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3 text-xs"
+            onClick={() => setView('members')}
+          >
+            Manage members &amp; roles
           </Button>
         </CardContent>
       </Card>

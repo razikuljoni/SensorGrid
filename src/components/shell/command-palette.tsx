@@ -21,6 +21,7 @@ import {
   Search,
   Settings,
   Terminal,
+  Users,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -72,6 +73,7 @@ const JUMPS: JumpItem[] = [
     view: 'command-console',
     icon: Terminal,
   },
+  { id: 'members', label: 'Members', hint: 'People & roles', view: 'members', icon: Users },
   {
     id: 'notifications',
     label: 'Notifications',

@@ -11,6 +11,7 @@ export type ViewKey =
   | 'automations'
   | 'alerts'
   | 'command-console'
+  | 'members'
   | 'notifications'
   | 'activity'
   | 'settings'
@@ -51,7 +52,12 @@ export const useAppStore = create<AppState>((set) => ({
       sidebarOpen: false,
     }),
   openDevice: (deviceId, tab = 'overview') =>
-    set({ view: 'device-detail', selectedDeviceId: deviceId, deviceDetailTab: tab, sidebarOpen: false }),
+    set({
+      view: 'device-detail',
+      selectedDeviceId: deviceId,
+      deviceDetailTab: tab,
+      sidebarOpen: false,
+    }),
   openAutomation: (id) => set({ selectedAutomationId: id }),
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setNotificationsOpen: (open) => set({ notificationsOpen: open }),

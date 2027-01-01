@@ -3,7 +3,12 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRealtimeSocket } from '@/lib/realtime';
-import type { NotificationDTO, DeviceDTO, DeviceTwinDetailDTO } from '@/lib/types';
+import type {
+  NotificationDTO,
+  DeviceDTO,
+  DeviceTwinDetailDTO,
+  MembersResponseDTO,
+} from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
 export const qk = {
@@ -22,6 +27,7 @@ export const qk = {
   audit: (limit: number) => ['audit', limit] as const,
   analytics: (range: string) => ['analytics', range] as const,
   org: ['org'] as const,
+  members: ['org', 'members'] as const,
   locations: ['locations'] as const,
 };
 
@@ -232,6 +238,17 @@ export function useOrg() {
     queryFn: async () => {
       const r = await fetch('/api/org');
       return r.json();
+    },
+  });
+}
+
+export function useMembers() {
+  return useQuery({
+    queryKey: qk.members,
+    queryFn: async () => {
+      const r = await fetch('/api/org/members');
+      if (!r.ok) throw new Error('Failed to load members');
+      return (await r.json()) as MembersResponseDTO;
     },
   });
 }
