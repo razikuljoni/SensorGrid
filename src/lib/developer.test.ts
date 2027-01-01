@@ -54,6 +54,7 @@ describe('scope / event parsing', () => {
   });
   it('rejects the test event as a subscription', () => {
     expect(parseWebhookEvents(['alert.triggered'])).toEqual({ events: ['alert.triggered'] });
+    expect(parseWebhookEvents(['scene.applied'])).toEqual({ events: ['scene.applied'] });
     expect(parseWebhookEvents(['webhook.test'])).toHaveProperty('error');
   });
 });
