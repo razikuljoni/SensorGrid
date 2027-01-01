@@ -41,6 +41,7 @@ model Organization {
   webhooks     Webhook[]
   reportConfigs ReportConfig[]
   reportExports ReportExport[]
+  scenes        Scene[]
 }
 
 model User {
@@ -61,6 +62,7 @@ model User {
   webhooks      Webhook[]
   reportConfigs ReportConfig[]
   reportExports ReportExport[]
+  scenes        Scene[]
 }
 
 model OrganizationMember {
@@ -154,6 +156,7 @@ model Device {
   alertEvents     AlertEvent[]
   alertRules      AlertRule[]
   reportConfigs   ReportConfig[]
+  sceneActions    SceneAction[]
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -572,4 +575,62 @@ model ReportExport {
 
   @@index([organizationId, createdAt])
   @@index([configId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Scenes (Operations > Scenes)
+// ---------------------------------------------------------------------------
+// A Scene is a named target state across devices: each SceneAction writes
+// one twin desired key on one device. Applying a scene merges the actions
+// into each device's desired state and dispatches one Command per device
+// with the pending delta (offline devices keep the delta pending — shadow
+// semantics). Confirmation is never stored: it is derived live from the
+// device twin's reported state vs the action target.
+//
+// `enabled` arms the optional daily schedule only; a disabled scene can
+// still be applied manually. Scheduled runs need the cron endpoint
+// (GET/POST /api/scenes/cron, CRON_SECRET bearer — same contract as
+// scheduled reports); there is no always-on worker, and the UI says so.
+// `scheduleTime` is "HH:MM" in Organization.timezone; null = manual only.
+// `lastScheduledAt` is the scheduled-run dedupe stamp (manual applies do
+// not touch it, so a manual run never suppresses today's scheduled run).
+
+model Scene {
+  id              String    @id @default(cuid())
+  organizationId  String
+  createdById     String?
+  name            String
+  description     String?
+  icon            String    @default("sparkles") // sunrise | clapperboard | moon | shield | sparkles
+  enabled         Boolean   @default(true) // arms the daily schedule; manual apply always allowed
+  scheduleTime    String? // "HH:MM" daily in Organization.timezone; null = manual
+  lastAppliedAt   DateTime?
+  lastAppliedBy   String?
+  lastScheduledAt DateTime?
+  applyCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  actions      SceneAction[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, enabled])
+}
+
+model SceneAction {
+  id        String @id @default(cuid())
+  sceneId   String
+  deviceId  String
+  key       String // twin desired-state key, e.g. "brightness", "led", "outlet3"
+  value     String // JSON target value, e.g. "20", "true", "\"off\""
+  sortOrder Int    @default(0)
+
+  scene  Scene  @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([sceneId, deviceId, key])
+  @@index([sceneId, sortOrder])
+  @@index([deviceId])
 }

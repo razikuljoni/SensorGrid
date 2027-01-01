@@ -36,7 +36,7 @@ Add an HTTPS endpoint, choose events, and copy the signing secret — shown
 **once**; only its SHA-256 hash is stored.
 
 Events: `alert.triggered`, `alert.resolved`, `device.online`,
-`device.offline`, `automation.executed`, plus `webhook.test` for test pings.
+`device.offline`, `automation.executed`, `scene.applied`, plus `webhook.test` for test pings.
 
 Each delivery is a `POST` with a JSON body
 `{ "id", "event", "createdAt", "organizationId", "data": { … } }` and headers:

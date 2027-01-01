@@ -161,6 +161,7 @@ export const ROLE_MATRIX: RoleCapability[] = [
   { label: 'Schedule reports', minimumRole: 'ENGINEER' },
   { label: 'Edit floorplan layout', minimumRole: 'ENGINEER' },
   { label: 'Edit energy tariff', minimumRole: 'ENGINEER' },
+  { label: 'Create / edit scenes', minimumRole: 'ENGINEER' },
   { label: 'Manage API keys & webhooks', minimumRole: 'ADMIN' },
   { label: 'Invite / remove members', minimumRole: 'ADMIN' },
 ];

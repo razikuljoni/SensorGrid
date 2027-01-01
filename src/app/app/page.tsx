@@ -12,6 +12,7 @@ import AnalyticsView from '@/components/views/analytics-view';
 import { FloorplanView } from '@/components/views/floorplan-view';
 import { EnergyView } from '@/components/views/energy-view';
 import { AutomationsView } from '@/components/views/automations-view';
+import { ScenesView } from '@/components/views/scenes-view';
 import { AlertsView } from '@/components/views/alerts-view';
 import CommandConsoleView from '@/components/views/command-console-view';
 import { MembersView } from '@/components/views/members-view';
@@ -43,6 +44,8 @@ function ViewRouter() {
       return <EnergyView />;
     case 'automations':
       return <AutomationsView />;
+    case 'scenes':
+      return <ScenesView />;
     case 'alerts':
       return <AlertsView />;
     case 'command-console':
@@ -88,6 +91,7 @@ export default function AppDashboard() {
       'floorplan',
       'energy',
       'automations',
+      'scenes',
       'alerts',
       'command-console',
       'reports',

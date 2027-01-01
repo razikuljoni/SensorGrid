@@ -48,6 +48,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: 'Automations',
     subtitle: 'Visual workflows that connect telemetry to actions',
   },
+  scenes: { title: 'Scenes', subtitle: 'One tap, many devices' },
   alerts: { title: 'Alerts', subtitle: 'Alert rules and active alert events' },
   'command-console': { title: 'Command Console', subtitle: 'Send and inspect device commands' },
   reports: { title: 'Reports', subtitle: 'Exports and scheduled summaries' },

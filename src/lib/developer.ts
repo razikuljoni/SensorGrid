@@ -44,6 +44,7 @@ export const WEBHOOK_EVENTS = [
   'device.online',
   'device.offline',
   'automation.executed',
+  'scene.applied',
 ] as const;
 export type WebhookEventName = (typeof WEBHOOK_EVENTS)[number];
 

@@ -1731,6 +1731,156 @@ async function main() {
     },
   });
 
+  // Demo scenes (Operations > Scenes) matching the design: Morning/Movie
+  // armed, Bedtime/Away disarmed (toggle arms the schedule; manual apply
+  // always works). Every action writes a real twin key on a seeded device,
+  // so confirmation chips derive from actual reported state: Movie's
+  // bedroom led target is pending (hub still reports "on"), Bedtime/Away
+  // garage actions are offline-pending. Re-seeding resets these four
+  // scenes and their actions, like the seeded automations.
+  const dhakaInstant = (daysAgo: number, hour: number, minute: number) => {
+    // Asia/Dhaka is UTC+6 year-round (no DST).
+    const nowDhaka = new Date(Date.now() + 6 * 3_600_000);
+    return new Date(
+      Date.UTC(
+        nowDhaka.getUTCFullYear(),
+        nowDhaka.getUTCMonth(),
+        nowDhaka.getUTCDate() - daysAgo,
+        hour - 6,
+        minute
+      )
+    );
+  };
+  const lastMorningRun =
+    dhakaInstant(0, 7, 0).getTime() <= Date.now() ? dhakaInstant(0, 7, 0) : dhakaInstant(1, 7, 0);
+  const DEMO_SCENES = [
+    {
+      id: 'scene-morning',
+      name: 'Morning',
+      description: 'Lights on \u00b7 report interval 10s \u00b7 alerts normal',
+      icon: 'sunrise',
+      enabled: true,
+      scheduleTime: '07:00',
+      lastAppliedAt: lastMorningRun,
+      lastAppliedBy: 'Scene schedule',
+      // Stamped so cron does not fire a catch-up right after seeding.
+      lastScheduledAt: lastMorningRun,
+      applyCount: 21,
+      actions: [
+        { deviceId: 'dev-living-esp32', key: 'led', value: true },
+        { deviceId: 'dev-living-esp32', key: 'brightness', value: 80 },
+        { deviceId: 'dev-bedroom-esp', key: 'led', value: 'on' },
+        { deviceId: 'dev-bedroom-esp', key: 'reportIntervalSec', value: 10 },
+        { deviceId: 'dev-kitchen-rpi', key: 'vent', value: true },
+        { deviceId: 'dev-office-arduino', key: 'outlet1', value: true },
+        { deviceId: 'dev-greenhouse-esp', key: 'fan', value: true },
+        { deviceId: 'dev-living-presence', key: 'sensitivity', value: 'medium' },
+      ],
+    },
+    {
+      id: 'scene-movie',
+      name: 'Movie',
+      description: 'Living LED dim \u00b7 bedroom LED off \u00b7 presence sensitivity low',
+      icon: 'clapperboard',
+      enabled: true,
+      scheduleTime: null,
+      lastAppliedAt: dhakaInstant(1, 22, 4),
+      lastAppliedBy: 'SensorGrid Operator',
+      lastScheduledAt: null,
+      applyCount: 12,
+      actions: [
+        { deviceId: 'dev-living-esp32', key: 'brightness', value: 20 },
+        { deviceId: 'dev-bedroom-esp', key: 'led', value: 'off' },
+        { deviceId: 'dev-office-arduino', key: 'outlet3', value: true },
+        { deviceId: 'dev-living-presence', key: 'sensitivity', value: 'low' },
+      ],
+    },
+    {
+      id: 'scene-bedtime',
+      name: 'Bedtime',
+      description: 'All LEDs off \u00b7 interval 60s \u00b7 critical alerts only',
+      icon: 'moon',
+      enabled: false,
+      scheduleTime: '23:30',
+      lastAppliedAt: dhakaInstant(2, 23, 30),
+      lastAppliedBy: 'SensorGrid Operator',
+      lastScheduledAt: null,
+      applyCount: 9,
+      actions: [
+        { deviceId: 'dev-living-esp32', key: 'led', value: false },
+        { deviceId: 'dev-living-esp32', key: 'fan', value: false },
+        { deviceId: 'dev-bedroom-esp', key: 'led', value: 'off' },
+        { deviceId: 'dev-bedroom-esp', key: 'reportIntervalSec', value: 60 },
+        { deviceId: 'dev-kitchen-rpi', key: 'vent', value: false },
+        { deviceId: 'dev-greenhouse-esp', key: 'pump', value: false },
+        { deviceId: 'dev-greenhouse-esp', key: 'fan', value: false },
+        { deviceId: 'dev-office-arduino', key: 'outlet1', value: false },
+        { deviceId: 'dev-office-arduino', key: 'outlet2', value: false },
+        { deviceId: 'dev-office-arduino', key: 'outlet3', value: false },
+        { deviceId: 'dev-server-gateway', key: 'alarm', value: true },
+        { deviceId: 'dev-living-presence', key: 'sensitivity', value: 'high' },
+        { deviceId: 'dev-garage-generic', key: 'door', value: 'closed' },
+      ],
+    },
+    {
+      id: 'scene-away',
+      name: 'Away',
+      description: 'Presence armed \u00b7 power strip off \u00b7 offline alerts on',
+      icon: 'shield',
+      enabled: false,
+      scheduleTime: null,
+      lastAppliedAt: null,
+      lastAppliedBy: null,
+      lastScheduledAt: null,
+      applyCount: 0,
+      actions: [
+        { deviceId: 'dev-living-presence', key: 'sensitivity', value: 'high' },
+        { deviceId: 'dev-office-arduino', key: 'outlet1', value: false },
+        { deviceId: 'dev-office-arduino', key: 'outlet2', value: false },
+        { deviceId: 'dev-office-arduino', key: 'outlet3', value: false },
+        { deviceId: 'dev-living-esp32', key: 'led', value: false },
+        { deviceId: 'dev-living-esp32', key: 'fan', value: false },
+        { deviceId: 'dev-bedroom-esp', key: 'led', value: 'off' },
+        { deviceId: 'dev-bedroom-esp', key: 'reportIntervalSec', value: 60 },
+        { deviceId: 'dev-kitchen-rpi', key: 'vent', value: false },
+        { deviceId: 'dev-greenhouse-esp', key: 'pump', value: false },
+        { deviceId: 'dev-garage-generic', key: 'door', value: 'closed' },
+      ],
+    },
+  ];
+  for (const scene of DEMO_SCENES) {
+    const { actions, id: _sceneId, ...fields } = scene;
+    await db.scene.upsert({
+      where: { id: scene.id },
+      update: { organizationId: org.id, createdById: user.id, ...fields },
+      create: { id: scene.id, organizationId: org.id, createdById: user.id, ...fields },
+    });
+    await db.sceneAction.deleteMany({ where: { sceneId: scene.id } });
+    await db.sceneAction.createMany({
+      data: actions.map((action, i) => ({
+        sceneId: scene.id,
+        deviceId: action.deviceId,
+        key: action.key,
+        value: JSON.stringify(action.value),
+        sortOrder: i,
+      })),
+    });
+  }
+  // The Movie run the header line points at, in the audit trail.
+  await db.auditLog.create({
+    data: {
+      organizationId: org.id,
+      actorId: user.id,
+      actorName: 'SensorGrid Operator',
+      action: 'scene.apply',
+      targetType: 'SCENE',
+      targetId: 'scene-movie',
+      targetName: 'Movie',
+      metadata: JSON.stringify({ source: 'manual', seeded: true }),
+      createdAt: dhakaInstant(1, 22, 4),
+    },
+  });
+
   console.log('Seed complete.');
   console.log(`  Organization: ${org.name} (${org.slug})`);
   console.log(`  User: ${user.email}`);
@@ -1739,6 +1889,7 @@ async function main() {
   console.log(`  Devices: ${DEVICES.length}`);
   console.log('  Developer: 3 API keys (masked) · 2 webhooks · 3 deliveries');
   console.log('  Reports: 3 saved schedules · 2 logged exports · hourly/daily aggregates');
+  console.log('  Scenes: Morning/Movie/Bedtime/Away with twin-key actions');
 }
 
 main()

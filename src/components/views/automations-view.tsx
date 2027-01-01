@@ -46,7 +46,7 @@ import {
 
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/lib/store';
-import { useAutomations, qk } from '@/lib/hooks';
+import { useAutomations, useScenes, qk } from '@/lib/hooks';
 import { timeAgo, formatNumber } from '@/lib/status';
 import type {
   AutomationDTO,
@@ -112,7 +112,7 @@ type NodeKind =
   | { type: 'condition'; kind: 'gt' | 'lt' | 'gte' | 'lte' | 'eq'; label: string }
   | { type: 'logic'; kind: 'and' | 'or' | 'not'; label: string }
   | { type: 'delay'; kind: 'delay_seconds'; label: string }
-  | { type: 'action'; kind: 'send_command' | 'set_twin'; label: string }
+  | { type: 'action'; kind: 'send_command' | 'set_twin' | 'apply_scene'; label: string }
   | { type: 'notification'; kind: 'notify'; label: string };
 
 interface NodePaletteEntry {
@@ -275,6 +275,15 @@ const NODE_PALETTE: NodePaletteEntry[] = [
     accent: 'success',
     defaultConfig: { deviceId: '', state: { power: 'on' } },
   },
+  {
+    type: 'action',
+    kind: 'apply_scene',
+    label: 'Apply Scene',
+    description: 'Apply a saved scene across its devices',
+    icon: Layers,
+    accent: 'success',
+    defaultConfig: { sceneId: '' },
+  },
   // Notifications
   {
     type: 'notification',
@@ -359,6 +368,8 @@ function summarizeConfig(node: AutomationNode): string {
     case 'delay':
       return `${c.seconds ?? 0}s`;
     case 'action': {
+      if (node.data.kind === 'apply_scene')
+        return `scene ${c.sceneName ? String(c.sceneName) : c.sceneId ? String(c.sceneId).slice(0, 8) : '—'}`;
       if (node.data.kind === 'send_command')
         return `→ ${c.deviceId ? String(c.deviceId).slice(0, 8) : 'device'}`;
       return `twin ${c.deviceId ? String(c.deviceId).slice(0, 8) : 'device'}`;
@@ -501,6 +512,7 @@ interface InspectorProps {
 }
 
 function InspectorPanel({ node, onChange, onDelete }: InspectorProps) {
+  const { data: scenesData } = useScenes();
   if (!node) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
@@ -660,6 +672,35 @@ function InspectorPanel({ node, onChange, onDelete }: InspectorProps) {
             </>
           )}
 
+          {d.type === 'action' && d.kind === 'apply_scene' && (
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs text-text-muted">Scene</Label>
+              <Select
+                value={String(cfg.sceneId ?? '')}
+                onValueChange={(v) => {
+                  const scene = scenesData?.scenes.find((sc) => sc.id === v);
+                  onChange(node.id, {
+                    config: { ...cfg, sceneId: v, sceneName: scene?.name ?? '' },
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Pick a scene" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(scenesData?.scenes ?? []).map((scene) => (
+                    <SelectItem key={scene.id} value={scene.id}>
+                      {scene.name} · {scene.deviceCount} devices
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-text-muted">
+                Applies the scene exactly like Operations → Scenes: twin desired state plus one
+                command per device, audited as scene.apply.
+              </p>
+            </div>
+          )}
           {d.type === 'notification' && (
             <>
               <div className="flex flex-col gap-1.5">

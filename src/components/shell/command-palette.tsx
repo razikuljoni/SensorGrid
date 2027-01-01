@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Bell,
   Braces,
+  Clapperboard,
   Cpu,
   FileText,
   Gauge,
@@ -76,6 +77,13 @@ const JUMPS: JumpItem[] = [
     hint: 'Visual rule builder',
     view: 'automations',
     icon: Zap,
+  },
+  {
+    id: 'scenes',
+    label: 'Scenes',
+    hint: 'Named target states across devices',
+    view: 'scenes',
+    icon: Clapperboard,
   },
   {
     id: 'alerts',

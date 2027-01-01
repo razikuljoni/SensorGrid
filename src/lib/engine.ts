@@ -434,6 +434,26 @@ async function evaluateAutomations(deviceId: string, sensorKey: string, value: n
               level: 'info',
               message: `Action: sent command to ${targetDeviceId}: ${JSON.stringify(payload)}`,
             });
+          } else if (node.type === 'action' && node.data.kind === 'apply_scene') {
+            const cfg = node.data.config;
+            const sceneId = String(cfg.sceneId ?? '');
+            // Dynamic import: scenes-server uses executeCommand from here,
+            // so a static import would be a module cycle.
+            const { applyScene } = await import('@/lib/scenes-server');
+            const result = sceneId
+              ? await applyScene(sceneId, ORG_ID, {
+                  actorId: null,
+                  actorName: `Automation \u00b7 ${auto.name}`,
+                  source: 'automation',
+                })
+              : null;
+            logs.push({
+              ts: nowISO(),
+              level: result ? 'info' : 'warn',
+              message: result
+                ? `Action: applied scene "${result.scene.name}" (${result.results.length} devices, ${result.pendingCount} actions pending confirmation)`
+                : `Action: scene ${sceneId || '(unset)'} not found \u2014 nothing applied`,
+            });
           } else if (node.type === 'notification' && node.data.kind === 'notify') {
             const cfg = node.data.config;
             const notif = await db.notification.create({
