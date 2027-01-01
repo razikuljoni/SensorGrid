@@ -20,6 +20,12 @@ model Organization {
   name      String
   slug      String   @unique
   plan      String   @default("FREE") // FREE | STARTER | PRO | ENTERPRISE
+  // Energy settings (Overview > Energy). Tariff is the price per kWh used
+  // for estimated cost; null = fall back to ENERGY_RATE_PER_KWH / default.
+  // Timezone defines the local day boundaries for Today / daily bars.
+  energyTariffPerKwh Float?
+  energyCurrency     String   @default("BDT") // BDT | USD | EUR | GBP | INR
+  timezone           String   @default("Asia/Dhaka") // IANA timezone
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
