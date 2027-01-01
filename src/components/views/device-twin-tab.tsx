@@ -274,7 +274,7 @@ export function DeviceTwinTab({ device }: { device: DeviceDTO }) {
           </span>
         </StatCard>
         <StatCard label="Connection">
-          <DeviceStatusBadge status={device.status} size="sm" />
+          <span className="w-fit"><DeviceStatusBadge status={device.status} size="sm" /></span>
           <span className="text-[11px] text-text-muted">
             {[
               device.signal !== null ? `${device.signal} dBm` : null,
@@ -528,7 +528,7 @@ export function DeviceTwinTab({ device }: { device: DeviceDTO }) {
                         : entry.changes
                             .map(
                               (c) =>
-                                `${c.key} ${c.from === undefined ? '' : `${formatValue(c.from)} → `}${c.to === undefined ? '(removed)' : formatValue(c.to)}`
+                                `${c.key} ${c.from === undefined ? '→ ' : `${formatValue(c.from)} → `}${c.to === undefined ? '(removed)' : formatValue(c.to)}`
                             )
                             .join(' · ')}
                     </TableCell>
