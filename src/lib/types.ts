@@ -31,7 +31,7 @@ export type OrgRole = 'OWNER' | 'ADMIN' | 'ENGINEER' | 'OPERATOR' | 'VIEWER';
 export type NotificationCategory = 'DEVICE' | 'ALERT' | 'AUTOMATION' | 'SYSTEM' | 'SECURITY';
 
 export type AuditTargetType =
-  'DEVICE' | 'AUTOMATION' | 'ALERT' | 'ORGANIZATION' | 'USER' | 'COMMAND' | 'DEVELOPER';
+  'DEVICE' | 'AUTOMATION' | 'ALERT' | 'ORGANIZATION' | 'USER' | 'COMMAND' | 'DEVELOPER' | 'SCENE';
 
 // ─── Wire types (returned by API) ────────────────────────────────────────────
 
@@ -647,4 +647,89 @@ export interface EnergyResponseDTO {
   excludedDevices: number;
   totalDevices: number;
   days: EnergyDayDTO[];
+}
+
+// ─── Scenes ──────────────────────────────────────────────────────────────────
+
+export type SceneIconDTO = 'sunrise' | 'clapperboard' | 'moon' | 'shield' | 'sparkles';
+export type SceneConfirmationDTO = 'reported' | 'pending' | 'offline';
+export type SceneTargetValueDTO = string | number | boolean | null;
+
+export interface SceneActionDTO {
+  id: string;
+  deviceId: string;
+  deviceName: string;
+  deviceStatus: DeviceStatus;
+  /** Twin desired-state key this action writes. */
+  key: string;
+  value: SceneTargetValueDTO;
+  /** Target column label, e.g. "20%", "off", "60s". */
+  targetLabel: string;
+  /** Live from twin reported state — never stored. */
+  confirmation: SceneConfirmationDTO;
+  /** What the device last reported for this key (null = never reported). */
+  reportedValue: unknown;
+}
+
+export interface SceneDTO {
+  id: string;
+  name: string;
+  description: string | null;
+  icon: SceneIconDTO;
+  /** Arms the daily schedule; manual apply is always allowed. */
+  enabled: boolean;
+  /** "HH:MM" daily in the org timezone; null = manual. */
+  scheduleTime: string | null;
+  scheduleLabel: string;
+  /** Next scheduled run (armed scenes only); null = manual or disarmed. */
+  nextRunAt: string | null;
+  deviceCount: number;
+  confirmedCount: number;
+  pendingCount: number;
+  lastAppliedAt: string | null;
+  lastAppliedBy: string | null;
+  applyCount: number;
+  actions: SceneActionDTO[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Device option for the scene builder, with its current twin keys. */
+export interface SceneDeviceDTO {
+  id: string;
+  name: string;
+  status: DeviceStatus;
+  locationName: string | null;
+  desired: Record<string, unknown>;
+  reported: Record<string, unknown>;
+}
+
+/** GET /api/scenes — everything the Scenes screen renders. */
+export interface ScenesResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canApply: boolean; canEdit: boolean };
+  /** Org timezone scene schedules are interpreted in. */
+  timezone: string;
+  /** False = CRON_SECRET unset, scheduled scenes will not fire on their own. */
+  cronConfigured: boolean;
+  scenes: SceneDTO[];
+  devices: SceneDeviceDTO[];
+  lastRun: { sceneName: string; at: string } | null;
+}
+
+export interface SceneApplyDeviceResultDTO {
+  deviceId: string;
+  deviceName: string;
+  outcome: 'command-sent' | 'pending-offline' | 'in-sync';
+  commandId: string | null;
+  keys: string[];
+}
+
+/** POST /api/scenes/[id]/apply — per-device outcome + refreshed scene. */
+export interface SceneApplyResponseDTO {
+  scene: SceneDTO;
+  source: 'manual' | 'scheduled' | 'automation';
+  results: SceneApplyDeviceResultDTO[];
+  confirmedCount: number;
+  pendingCount: number;
 }
