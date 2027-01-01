@@ -3,7 +3,21 @@
 import * as React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Activity, Cpu, Gauge, Layers, Radio, Terminal, Zap } from 'lucide-react';
+import {
+  Activity,
+  Braces,
+  Clapperboard,
+  Cpu,
+  FileText,
+  Gauge,
+  Layers,
+  Map,
+  PlugZap,
+  Radio,
+  Terminal,
+  Users,
+  Zap,
+} from 'lucide-react';
 
 const STACK = [
   {
@@ -50,7 +64,7 @@ const FEATURES = [
   {
     icon: Activity,
     title: 'Realtime Telemetry',
-    desc: 'Live sensor streams over socket.io. Temperature, humidity, pressure, CO₂, light, and more.',
+    desc: 'Live sensor streams over Server-Sent Events. Temperature, humidity, pressure, CO₂, light, and more.',
   },
   {
     icon: Zap,
@@ -76,6 +90,36 @@ const FEATURES = [
     icon: Radio,
     title: 'Alert Engine',
     desc: 'Threshold, offline, and battery rules with cooldowns. Full lifecycle: triggered → acknowledged → resolved.',
+  },
+  {
+    icon: Map,
+    title: 'Map & Floorplan',
+    desc: 'Devices pinned where they physically live, per floor, coloured by live status with latest readings.',
+  },
+  {
+    icon: PlugZap,
+    title: 'Energy',
+    desc: 'Per-device kWh from power telemetry, live draw, and estimated cost at your tariff — estimates labelled.',
+  },
+  {
+    icon: Clapperboard,
+    title: 'Scenes',
+    desc: 'Named target states across devices. Apply now or on a daily schedule; confirmation from reported state.',
+  },
+  {
+    icon: FileText,
+    title: 'Reports & Exports',
+    desc: 'Telemetry, alert, energy and fleet-health CSV/JSON exports, plus saved scheduled reports.',
+  },
+  {
+    icon: Braces,
+    title: 'Developer API',
+    desc: 'Scoped API keys stored hashed, signed webhooks with retries and an SSRF guard.',
+  },
+  {
+    icon: Users,
+    title: 'Members & Roles',
+    desc: 'Owner/Admin/Engineer/Operator/Viewer matrix enforced server-side; expiring invitation links.',
   },
   {
     icon: Activity,
@@ -120,7 +164,7 @@ export function AboutView() {
               Realtime
             </Badge>
             <Badge variant="outline" className="text-xs">
-              Multi-tenant ready
+              Organization-scoped
             </Badge>
           </div>
         </CardContent>
