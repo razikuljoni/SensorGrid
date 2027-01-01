@@ -10,6 +10,7 @@ import type {
   MembersResponseDTO,
   DeveloperResponseDTO,
   ReportsResponseDTO,
+  FloorplanResponseDTO,
 } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -33,6 +34,7 @@ export const qk = {
   developer: ['developer'] as const,
   reports: ['reports'] as const,
   locations: ['locations'] as const,
+  floorplan: ['floorplan'] as const,
 };
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
@@ -285,6 +287,22 @@ export function useReports() {
   });
 }
 
+export function useFloorplan() {
+  return useQuery({
+    queryKey: qk.floorplan,
+    queryFn: async () => {
+      const r = await fetch('/api/floorplan');
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load floorplan');
+      }
+      return (await r.json()) as FloorplanResponseDTO;
+    },
+    // Pins carry live readings; keep them fresh like the device screens.
+    refetchInterval: 10000,
+  });
+}
+
 export function useLocations() {
   return useQuery({
     queryKey: qk.locations,
@@ -303,6 +321,7 @@ export function useRealtimeNotifications() {
     switch (event.type) {
       case 'device.telemetry':
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
         if (event.deviceId) {
           qc.invalidateQueries({ queryKey: qk.device(event.deviceId) });
           qc.invalidateQueries({ queryKey: ['devices', event.deviceId, 'telemetry'] });
@@ -314,6 +333,7 @@ export function useRealtimeNotifications() {
         qc.invalidateQueries({ queryKey: ['devices'] });
         if (event.deviceId) qc.invalidateQueries({ queryKey: qk.device(event.deviceId) });
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
         break;
       case 'command.created':
       case 'command.updated':
@@ -332,6 +352,7 @@ export function useRealtimeNotifications() {
       case 'alert.resolved':
         qc.invalidateQueries({ queryKey: ['alerts'] });
         qc.invalidateQueries({ queryKey: qk.dashboard });
+        qc.invalidateQueries({ queryKey: qk.floorplan });
         break;
       case 'notification.created':
         qc.invalidateQueries({ queryKey: qk.notifications() });

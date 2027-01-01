@@ -60,6 +60,8 @@ export function toDeviceDTO(d: any) {
     lastHeartbeat: d.lastHeartbeat?.toISOString() ?? null,
     tags: safeParse<string[]>(d.tags, []),
     notes: d.notes,
+    floorplanX: d.floorplanX ?? null,
+    floorplanY: d.floorplanY ?? null,
     metadata: safeParse(d.metadata, {}),
     location: d.location ? toLocationDTO(d.location) : null,
     sensors: (d.sensors ?? []).map(toSensorDTO),
