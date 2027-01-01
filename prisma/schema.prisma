@@ -93,7 +93,11 @@ model Location {
   name            String
   parentId        String?
   type            String   @default("ZONE") // SITE | FLOOR | ROOM | ZONE
-  metadata        String   @default("{}") // JSON
+  // JSON. Floorplan keys: FLOOR locations may carry
+  // { "floorplanImageUrl": "https://…" } (background image, URL only — no
+  // blob storage is configured); ROOM/ZONE locations may carry
+  // { "floorplanRect": { "x": 3, "y": 4, "w": 30, "h": 44 } } in canvas %.
+  metadata        String   @default("{}")
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   devices         Device[]
@@ -128,6 +132,11 @@ model Device {
   tags            String   @default("[]") // JSON array of strings
   notes           String?
   metadata        String   @default("{}") // JSON
+  // Floorplan pin position as % of the floor canvas (0-100). Null = not
+  // placed yet; the Floorplan screen falls back to a spot inside the
+  // device's room until an ENGINEER+ drags the pin (which persists here).
+  floorplanX      Float?
+  floorplanY      Float?
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   location        Location?    @relation(fields: [locationId], references: [id])

@@ -101,26 +101,35 @@ async function tickTelemetryAndEngine(now: number) {
     const numericSensors = device.sensors.filter((s) => s.dataType === 'number');
 
     for (const sensor of numericSensors) {
+      // Per-device story overrides, matching the seed: the server room
+      // runs hot (its CRITICAL status/alert), greenhouse soil is dry-ish,
+      // kitchen CO2 is elevated.
       const base =
-        sensor.key === 'temperature'
-          ? 24
-          : sensor.key === 'humidity'
-            ? 55
-            : sensor.key === 'pressure'
-              ? 1013
-              : sensor.key === 'light'
-                ? 350
-                : sensor.key === 'co2'
-                  ? 600
-                  : sensor.key === 'soil'
-                    ? 45
-                    : sensor.key === 'voltage'
-                      ? 230
-                      : sensor.key === 'current'
-                        ? 2.4
-                        : sensor.key === 'power'
-                          ? 140
-                          : 0;
+        device.id === 'dev-server-gateway' && sensor.key === 'temperature'
+          ? 63
+          : device.id === 'dev-greenhouse-esp' && sensor.key === 'soil'
+            ? 34
+            : device.id === 'dev-kitchen-rpi' && sensor.key === 'co2'
+              ? 700
+              : sensor.key === 'temperature'
+                ? 24
+                : sensor.key === 'humidity'
+                  ? 55
+                  : sensor.key === 'pressure'
+                    ? 1013
+                    : sensor.key === 'light'
+                      ? 350
+                      : sensor.key === 'co2'
+                        ? 600
+                        : sensor.key === 'soil'
+                          ? 45
+                          : sensor.key === 'voltage'
+                            ? 230
+                            : sensor.key === 'current'
+                              ? 2.4
+                              : sensor.key === 'power'
+                                ? 140
+                                : 0;
 
       const amplitude =
         sensor.key === 'temperature'

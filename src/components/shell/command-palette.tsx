@@ -20,6 +20,7 @@ import {
   FileText,
   Gauge,
   LayoutDashboard,
+  Map,
   Search,
   Settings,
   Terminal,
@@ -54,6 +55,13 @@ const JUMPS: JumpItem[] = [
     icon: Activity,
   },
   { id: 'analytics', label: 'Analytics', hint: 'Metrics & trends', view: 'analytics', icon: Gauge },
+  {
+    id: 'floorplan',
+    label: 'Floorplan',
+    hint: 'Overview',
+    view: 'floorplan',
+    icon: Map,
+  },
   {
     id: 'automations',
     label: 'Automations',

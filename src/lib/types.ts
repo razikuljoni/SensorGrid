@@ -61,6 +61,9 @@ export interface DeviceDTO {
   lastHeartbeat: string | null;
   tags: string[];
   notes: string | null;
+  /** Floorplan pin position, % of the floor canvas; null = unplaced. */
+  floorplanX: number | null;
+  floorplanY: number | null;
   metadata: Record<string, unknown>;
   location: LocationDTO | null;
   sensors: SensorDTO[];
@@ -485,4 +488,81 @@ export interface ReportsResponseDTO {
   delivery: { emailConfigured: boolean; cronConfigured: boolean };
   aggregates: { hourBuckets: number; latestBucketStart: string | null };
   defaultEnergyRate: number;
+}
+
+// ─── Floorplan ─────────────────────────────────────────────────────────────
+
+export interface FloorplanReadingDTO {
+  sensorKey: string;
+  label: string;
+  unit: string;
+  value: number;
+  timestamp: string;
+}
+
+export interface FloorplanAlertDTO {
+  id: string;
+  ruleName: string;
+  severity: AlertSeverity;
+  status: AlertStatus;
+  message: string;
+  triggeredAt: string;
+}
+
+export interface FloorplanDeviceDTO {
+  id: string;
+  name: string;
+  type: DeviceType;
+  status: DeviceStatus;
+  health: DeviceHealth;
+  locationId: string | null;
+  locationName: string | null;
+  battery: number | null;
+  signal: number | null;
+  lastSeen: string | null;
+  /** Persisted pin position (% of floor canvas); null = unplaced. */
+  floorplanX: number | null;
+  floorplanY: number | null;
+  /** Latest reading per sensor, newest data the fleet has reported. */
+  readings: FloorplanReadingDTO[];
+  /** Newest TRIGGERED/ACKNOWLEDGED alert for this device, if any. */
+  activeAlert: FloorplanAlertDTO | null;
+}
+
+export interface FloorplanRoomDTO {
+  id: string;
+  name: string;
+  type: string;
+  /** Room rectangle in canvas % (stored layout or deterministic fallback). */
+  rect: { x: number; y: number; w: number; h: number };
+  /** True when the rect came from Location.metadata, not the fallback grid. */
+  hasStoredRect: boolean;
+}
+
+export interface FloorplanScopeDTO {
+  /** The FLOOR location id. */
+  id: string;
+  name: string;
+  /** Optional background image (URL stored in Location.metadata). */
+  imageUrl: string | null;
+  rooms: FloorplanRoomDTO[];
+}
+
+export interface LocationTreeNodeDTO {
+  id: string;
+  name: string;
+  type: string;
+  deviceCount: number;
+  totalDeviceCount: number;
+  offlineCount: number;
+  children: LocationTreeNodeDTO[];
+}
+
+/** GET /api/floorplan — everything the Floorplan screen renders. */
+export interface FloorplanResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canEdit: boolean };
+  scopes: FloorplanScopeDTO[];
+  devices: FloorplanDeviceDTO[];
+  tree: LocationTreeNodeDTO[];
 }
