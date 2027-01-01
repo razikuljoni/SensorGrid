@@ -11,6 +11,8 @@ import type {
   DeveloperResponseDTO,
   ReportsResponseDTO,
   FloorplanResponseDTO,
+  EnergyResponseDTO,
+  EnergyRangeDTO,
 } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -35,6 +37,7 @@ export const qk = {
   reports: ['reports'] as const,
   locations: ['locations'] as const,
   floorplan: ['floorplan'] as const,
+  energy: (range: EnergyRangeDTO) => ['energy', range] as const,
 };
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
@@ -303,6 +306,22 @@ export function useFloorplan() {
   });
 }
 
+export function useEnergy(range: EnergyRangeDTO) {
+  return useQuery({
+    queryKey: qk.energy(range),
+    queryFn: async () => {
+      const r = await fetch(`/api/energy?range=${range}`);
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        throw new Error(j?.error ?? 'Failed to load energy');
+      }
+      return (await r.json()) as EnergyResponseDTO;
+    },
+    // Live draw should stay fresh like the other device screens.
+    refetchInterval: 15000,
+  });
+}
+
 export function useLocations() {
   return useQuery({
     queryKey: qk.locations,
@@ -322,6 +341,7 @@ export function useRealtimeNotifications() {
       case 'device.telemetry':
         qc.invalidateQueries({ queryKey: qk.dashboard });
         qc.invalidateQueries({ queryKey: qk.floorplan });
+        qc.invalidateQueries({ queryKey: ['energy'] });
         if (event.deviceId) {
           qc.invalidateQueries({ queryKey: qk.device(event.deviceId) });
           qc.invalidateQueries({ queryKey: ['devices', event.deviceId, 'telemetry'] });

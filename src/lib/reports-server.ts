@@ -21,6 +21,7 @@ import {
   type ReportSchedule,
 } from '@/lib/reports';
 import type { ReportConfigDTO, ReportExportDTO, ReportsResponseDTO } from '@/lib/types';
+import { resolveTariff } from '@/lib/energy-server';
 
 // ─── Reports server engine ───────────────────────────────────────────────────
 // Export generation (telemetry raw/hourly-aggregate, alerts, energy, fleet),
@@ -164,7 +165,9 @@ export async function loadReportsResponse(actor: Actor): Promise<ReportsResponse
       hourBuckets,
       latestBucketStart: latestBucket?.bucketStart.toISOString() ?? null,
     },
-    defaultEnergyRate: defaultEnergyRate(),
+    // The org tariff (Energy screen) is the workspace rate; env/default
+    // only apply until one is saved.
+    defaultEnergyRate: resolveTariff(org).tariffPerKwh,
   };
 }
 
@@ -383,7 +386,14 @@ export async function generateExport(
       message: e.message,
     }));
   } else if (params.kind === 'energy') {
-    const rate = params.energyRate ?? defaultEnergyRate();
+    // Rate precedence: explicit export/config rate, then the saved org
+    // tariff (Energy screen), then ENERGY_RATE_PER_KWH / default.
+    const org = await db.organization.findUnique({
+      where: { id: orgId },
+      select: { energyTariffPerKwh: true, energyCurrency: true, timezone: true },
+    });
+    const rate =
+      params.energyRate ?? (org ? resolveTariff(org).tariffPerKwh : defaultEnergyRate());
     const powerDevices = await db.device.findMany({
       where: {
         id: { in: deviceIds },

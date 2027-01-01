@@ -9,6 +9,7 @@ export type ViewKey =
   | 'telemetry'
   | 'analytics'
   | 'floorplan'
+  | 'energy'
   | 'automations'
   | 'alerts'
   | 'command-console'
