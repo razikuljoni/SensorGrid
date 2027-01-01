@@ -27,6 +27,7 @@ import { DeviceStatusBadge } from '@/components/aether/status-badge';
 import { TelemetryTile } from '@/components/aether/telemetry-tile';
 import { SignalTimeline } from '@/components/aether/signal-timeline';
 import { TelemetryChart } from '@/components/charts/telemetry-chart';
+import { DeviceTwinTab } from '@/components/views/device-twin-tab';
 import { useToast } from '@/hooks/use-toast';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,14 +49,6 @@ import {
   SheetDescription,
   SheetFooter,
 } from '@/components/ui/sheet';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import {
   Select,
   SelectTrigger,
@@ -123,7 +116,9 @@ function NoSelectionPlaceholder() {
 // ─── Device detail content ──────────────────────────────────────────────────
 function DeviceDetailContent({ deviceId, onBack }: { deviceId: string; onBack: () => void }) {
   const { data: device, isLoading, isError, refetch } = useDevice(deviceId);
-  const [tab, setTab] = React.useState('overview');
+  const initialTab = useAppStore((s) => s.deviceDetailTab);
+  const [tab, setTab] = React.useState(initialTab);
+  React.useEffect(() => setTab(initialTab), [initialTab, deviceId]);
 
   if (isError) {
     return (
@@ -166,7 +161,7 @@ function DeviceDetailContent({ deviceId, onBack }: { deviceId: string; onBack: (
           <ControlsTab device={device} />
         </TabsContent>
         <TabsContent value="twin">
-          <TwinTab device={device} />
+          <DeviceTwinTab device={device} />
         </TabsContent>
         <TabsContent value="history">
           <HistoryTab deviceId={device.id} />
@@ -775,160 +770,6 @@ function ControlInput({
   );
 }
 
-// ─── Twin tab ────────────────────────────────────────────────────────────────
-function TwinTab({ device }: { device: DeviceDTO }) {
-  const qc = useQueryClient();
-  const { toast } = useToast();
-  const desired = (device.twin?.desired ?? {}) as Record<string, unknown>;
-  const reported = (device.twin?.reported ?? {}) as Record<string, unknown>;
-
-  const [editOpen, setEditOpen] = React.useState(false);
-  const [draft, setDraft] = React.useState(() => JSON.stringify(desired, null, 2));
-  React.useEffect(() => {
-    setDraft(JSON.stringify(desired, null, 2));
-  }, [device.id, device.twin?.version]);
-
-  const onSave = async () => {
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(draft);
-    } catch (e) {
-      toast({ title: 'Invalid JSON', description: (e as Error).message });
-      return;
-    }
-    try {
-      const r = await fetch(`/api/devices/${device.id}/twin`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed),
-      });
-      if (!r.ok) throw new Error('Failed to update twin');
-      toast({ title: 'Desired state updated', description: `Twin version incremented.` });
-      setEditOpen(false);
-      qc.invalidateQueries({ queryKey: qk.device(device.id) });
-      qc.invalidateQueries({ queryKey: qk.deviceTwin(device.id) });
-    } catch (e) {
-      toast({ title: 'Update failed', description: (e as Error).message });
-    }
-  };
-
-  const diffs = computeTwinDifferences(desired, reported);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card className="p-4 gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold">Desired</h3>
-              <Badge
-                variant="secondary"
-                className="bg-accent/40 text-accent-foreground text-[10px]"
-              >
-                v{device.twin?.version ?? 0}
-              </Badge>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1 h-7"
-              onClick={() => setEditOpen(true)}
-            >
-              <Pencil className="size-3" /> Edit Desired
-            </Button>
-          </div>
-          <pre className="max-h-96 overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-text-secondary">
-            {JSON.stringify(desired, null, 2)}
-          </pre>
-        </Card>
-        <Card className="p-4 gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold">Reported</h3>
-              <span className="text-[11px] text-text-muted">
-                updated {timeAgo(device.twin?.updatedAt ?? null)}
-              </span>
-            </div>
-          </div>
-          <pre className="max-h-96 overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-text-secondary">
-            {JSON.stringify(reported, null, 2)}
-          </pre>
-        </Card>
-      </div>
-
-      <Card className="p-4 gap-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="size-4 text-warning" />
-          <h3 className="text-sm font-semibold">Differences</h3>
-        </div>
-        <Separator />
-        {diffs.length === 0 ? (
-          <div className="flex h-20 items-center justify-center text-sm text-text-muted gap-2">
-            <CheckCircle2 className="size-4 text-success" />
-            Desired and reported are in sync.
-          </div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {diffs.map((d) => (
-              <li
-                key={d.key}
-                className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="font-mono text-[10px]">
-                    {d.key}
-                  </Badge>
-                  {d.kind === 'only-desired' && (
-                    <span className="text-[11px] text-text-muted">not yet reported</span>
-                  )}
-                  {d.kind === 'only-reported' && (
-                    <span className="text-[11px] text-text-muted">only in reported</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 font-mono text-xs">
-                  <span className="rounded bg-accent/30 px-1.5 py-0.5 text-accent-foreground">
-                    {formatJsonShort(d.desired)}
-                  </span>
-                  <span className="text-text-muted">→</span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-text-secondary">
-                    {formatJsonShort(d.reported)}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit desired state</DialogTitle>
-            <DialogDescription>
-              Provide the full desired-state JSON. It will be merged into the twin and a new version
-              will be assigned.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="font-mono text-xs min-h-72"
-            spellCheck={false}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button className="gap-1.5" onClick={onSave}>
-              <Save className="size-3.5" /> Save desired state
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
 // ─── History tab ────────────────────────────────────────────────────────────
 function HistoryTab({ deviceId }: { deviceId: string }) {
   const { data, isLoading } = useDeviceHistory(deviceId);
@@ -1118,43 +959,4 @@ function truncateJson(obj: unknown, max = 120): string {
   const s = JSON.stringify(obj);
   if (s.length <= max) return s;
   return s.slice(0, max) + '…';
-}
-
-function formatJsonShort(v: unknown): string {
-  if (v === undefined) return '∅';
-  if (typeof v === 'string') return `"${v.length > 24 ? v.slice(0, 24) + '…' : v}"`;
-  if (typeof v === 'object' && v !== null) return JSON.stringify(v).slice(0, 40);
-  return String(v);
-}
-
-function computeTwinDifferences(
-  desired: Record<string, unknown>,
-  reported: Record<string, unknown>
-): Array<{
-  key: string;
-  desired: unknown;
-  reported: unknown;
-  kind: 'diff' | 'only-desired' | 'only-reported';
-}> {
-  const out: Array<{
-    key: string;
-    desired: unknown;
-    reported: unknown;
-    kind: 'diff' | 'only-desired' | 'only-reported';
-  }> = [];
-  const keys = new Set<string>([...Object.keys(desired), ...Object.keys(reported)]);
-  for (const key of keys) {
-    const d = desired[key];
-    const r = reported[key];
-    const inDesired = key in desired;
-    const inReported = key in reported;
-    if (inDesired && !inReported) {
-      out.push({ key, desired: d, reported: undefined, kind: 'only-desired' });
-    } else if (!inDesired && inReported) {
-      out.push({ key, desired: undefined, reported: r, kind: 'only-reported' });
-    } else if (JSON.stringify(d) !== JSON.stringify(r)) {
-      out.push({ key, desired: d, reported: r, kind: 'diff' });
-    }
-  }
-  return out.sort((a, b) => a.key.localeCompare(b.key));
 }
