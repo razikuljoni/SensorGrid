@@ -12,6 +12,7 @@ import AnalyticsView from '@/components/views/analytics-view';
 import { AutomationsView } from '@/components/views/automations-view';
 import { AlertsView } from '@/components/views/alerts-view';
 import CommandConsoleView from '@/components/views/command-console-view';
+import { MembersView } from '@/components/views/members-view';
 import { NotificationsView } from '@/components/views/notifications-view';
 import { ActivityView } from '@/components/views/activity-view';
 import { SettingsView } from '@/components/views/settings-view';
@@ -38,6 +39,8 @@ function ViewRouter() {
       return <AlertsView />;
     case 'command-console':
       return <CommandConsoleView />;
+    case 'members':
+      return <MembersView />;
     case 'notifications':
       return <NotificationsView />;
     case 'activity':
@@ -54,13 +57,33 @@ function ViewRouter() {
 export default function AppDashboard() {
   useRealtimeNotifications();
 
-  // Deep links: /app?demo=true&device=<id>&tab=twin opens that device tab,
-  // so screens can be shared and screenshotted directly.
+  // Deep links: /app?demo=true&device=<id>&tab=twin opens that device tab and
+  // /app?view=members opens a named view, so screens can be shared and
+  // screenshotted directly.
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const deviceId = params.get('device');
     if (deviceId) {
       useAppStore.getState().openDevice(deviceId, params.get('tab') ?? 'overview');
+      return;
+    }
+    const view = params.get('view');
+    const views = [
+      'dashboard',
+      'devices',
+      'telemetry',
+      'analytics',
+      'automations',
+      'alerts',
+      'command-console',
+      'members',
+      'notifications',
+      'activity',
+      'settings',
+      'about',
+    ] as const;
+    if (view && (views as readonly string[]).includes(view)) {
+      useAppStore.getState().setView(view as (typeof views)[number]);
     }
   }, []);
 

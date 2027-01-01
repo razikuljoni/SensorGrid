@@ -3,6 +3,7 @@
 // automations, alert rules, and an initial activity log.
 // Run with: bun run scripts/seed.ts
 
+import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 
 const db = new PrismaClient();
@@ -315,6 +316,44 @@ async function main() {
     where: { organizationId_userId: { organizationId: org.id, userId: user.id } },
     update: { role: 'OWNER' },
     create: { organizationId: org.id, userId: user.id, role: 'OWNER' },
+  });
+
+  // Demo teammates so Members & Roles shows a real roster across roles.
+  // Their last-active times come from auth.sign_in audit entries below.
+  const DEMO_MEMBERS = [
+    { id: 'user-rahim', name: 'Rahim Uddin', email: 'rahim@sensorgrid.demo', role: 'ADMIN' },
+    { id: 'user-nusrat', name: 'Nusrat Jahan', email: 'nusrat@sensorgrid.demo', role: 'ENGINEER' },
+    { id: 'user-tanvir', name: 'Tanvir Hasan', email: 'tanvir@sensorgrid.demo', role: 'VIEWER' },
+  ];
+  for (const member of DEMO_MEMBERS) {
+    const memberUser = await db.user.upsert({
+      where: { email: member.email },
+      update: { name: member.name, role: member.role },
+      create: { id: member.id, email: member.email, name: member.name, role: member.role },
+    });
+    await db.organizationMember.upsert({
+      where: { organizationId_userId: { organizationId: org.id, userId: memberUser.id } },
+      update: { role: member.role },
+      create: { organizationId: org.id, userId: memberUser.id, role: member.role },
+    });
+  }
+
+  // One pending invitation (Operator). The token is random per database and
+  // kept across re-seeds (update only refreshes expiry), so a copied demo
+  // link keeps working; a revoked/accepted invite is not resurrected.
+  const inviteExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await db.invitation.upsert({
+    where: { id: 'invite-farhana' },
+    update: { expiresAt: inviteExpiry },
+    create: {
+      id: 'invite-farhana',
+      organizationId: org.id,
+      email: 'farhana@sensorgrid.demo',
+      role: 'OPERATOR',
+      token: randomBytes(32).toString('base64url'),
+      status: 'PENDING',
+      expiresAt: inviteExpiry,
+    },
   });
 
   for (const loc of LOCATIONS) {
@@ -823,6 +862,36 @@ async function main() {
 
   const audits = [
     {
+      action: 'auth.sign_in',
+      targetType: 'USER',
+      targetId: 'user-rahim',
+      targetName: 'Rahim Uddin',
+      actorId: 'user-rahim',
+      actorName: 'Rahim Uddin',
+      metadata: {},
+      minutesAgo: 2 * 60,
+    },
+    {
+      action: 'auth.sign_in',
+      targetType: 'USER',
+      targetId: 'user-nusrat',
+      targetName: 'Nusrat Jahan',
+      actorId: 'user-nusrat',
+      actorName: 'Nusrat Jahan',
+      metadata: {},
+      minutesAgo: 26 * 60,
+    },
+    {
+      action: 'auth.sign_in',
+      targetType: 'USER',
+      targetId: 'user-tanvir',
+      targetName: 'Tanvir Hasan',
+      actorId: 'user-tanvir',
+      actorName: 'Tanvir Hasan',
+      metadata: {},
+      minutesAgo: 3 * 24 * 60,
+    },
+    {
       action: 'device.create',
       targetType: 'DEVICE',
       targetId: 'dev-server-gateway',
@@ -900,7 +969,7 @@ async function main() {
     await db.auditLog.create({
       data: {
         organizationId: org.id,
-        actorId: user.id,
+        actorId: (a as { actorId?: string }).actorId ?? user.id,
         actorName: a.actorName,
         action: a.action,
         targetType: a.targetType,
@@ -947,6 +1016,7 @@ async function main() {
   console.log('Seed complete.');
   console.log(`  Organization: ${org.name} (${org.slug})`);
   console.log(`  User: ${user.email}`);
+  console.log('  Members: 4 (owner + admin/engineer/viewer) · 1 pending invitation');
   console.log(`  Locations: ${LOCATIONS.length}`);
   console.log(`  Devices: ${DEVICES.length}`);
 }

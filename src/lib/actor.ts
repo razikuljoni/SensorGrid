@@ -24,8 +24,12 @@ const ROLE_RANK: Record<OrgRole, number> = {
   OWNER: 4,
 };
 
-/** Roles allowed to change device state (desired state, commands, scenes). */
-export const DEVICE_WRITE_MIN_ROLE: OrgRole = 'OPERATOR';
+/**
+ * Minimum role allowed to change device state (desired state, commands).
+ * Matches the Members role matrix: operators acknowledge alerts and run
+ * scenes, engineers and above send commands / apply twin state.
+ */
+export const DEVICE_WRITE_MIN_ROLE: OrgRole = 'ENGINEER';
 
 export function hasRole(actor: Actor, minimum: OrgRole): boolean {
   return ROLE_RANK[actor.role] >= ROLE_RANK[minimum];

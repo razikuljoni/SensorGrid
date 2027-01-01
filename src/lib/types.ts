@@ -263,6 +263,44 @@ export interface AuditLogDTO {
   createdAt: string;
 }
 
+export interface OrgMemberDTO {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  role: OrgRole;
+  joinedAt: string;
+  /** Latest audit-log activity for this user, or null if none recorded. */
+  lastActiveAt: string | null;
+  isYou: boolean;
+}
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED';
+
+export interface InvitationDTO {
+  id: string;
+  email: string;
+  role: OrgRole;
+  status: InvitationStatus;
+  expired: boolean;
+  createdAt: string;
+  expiresAt: string;
+  /**
+   * Path of the shareable invite link. Only present for OWNER/ADMIN actors —
+   * the token in it is a credential, so read-only members never receive it.
+   */
+  invitePath: string | null;
+}
+
+/** GET /api/org/members — roster, pending invitations, and actor access. */
+export interface MembersResponseDTO {
+  organization: { id: string; name: string; slug: string };
+  actor: { userId: string; role: OrgRole; canManage: boolean };
+  members: OrgMemberDTO[];
+  invitations: InvitationDTO[];
+}
+
 export interface DashboardStatsDTO {
   totalDevices: number;
   onlineDevices: number;
