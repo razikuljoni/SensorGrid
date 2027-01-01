@@ -11,17 +11,68 @@ const db = new PrismaClient();
 const ORG_SLUG = 'sensorgrid-hq';
 const DEMO_USER_EMAIL = 'operator@sensorgrid.dev';
 
-const LOCATIONS = [
+// Room rectangles are canvas % (Location.metadata.floorplanRect) so the
+// Floorplan screen renders this layout on a fresh seed; floors may also
+// carry metadata.floorplanImageUrl (none seeded — URL-only, no upload).
+const LOCATIONS: Array<{
+  id: string;
+  name: string;
+  type: string;
+  parentId: string | null;
+  floorplanRect?: { x: number; y: number; w: number; h: number };
+}> = [
   { id: 'loc-site', name: 'SensorGrid HQ', type: 'SITE', parentId: null },
   { id: 'loc-ground', name: 'Ground Floor', type: 'FLOOR', parentId: 'loc-site' },
-  { id: 'loc-living', name: 'Living Room', type: 'ROOM', parentId: 'loc-ground' },
-  { id: 'loc-kitchen', name: 'Kitchen', type: 'ROOM', parentId: 'loc-ground' },
-  { id: 'loc-garage', name: 'Garage', type: 'ROOM', parentId: 'loc-ground' },
+  {
+    id: 'loc-living',
+    name: 'Living Room',
+    type: 'ROOM',
+    parentId: 'loc-ground',
+    floorplanRect: { x: 3, y: 4, w: 30, h: 44 },
+  },
+  {
+    id: 'loc-kitchen',
+    name: 'Kitchen',
+    type: 'ROOM',
+    parentId: 'loc-ground',
+    floorplanRect: { x: 35, y: 4, w: 30, h: 44 },
+  },
+  {
+    id: 'loc-greenhouse',
+    name: 'Greenhouse',
+    type: 'ZONE',
+    parentId: 'loc-ground',
+    floorplanRect: { x: 67, y: 4, w: 30, h: 44 },
+  },
+  {
+    id: 'loc-server',
+    name: 'Server Room',
+    type: 'ROOM',
+    parentId: 'loc-ground',
+    floorplanRect: { x: 3, y: 52, w: 46, h: 44 },
+  },
+  {
+    id: 'loc-garage',
+    name: 'Garage',
+    type: 'ROOM',
+    parentId: 'loc-ground',
+    floorplanRect: { x: 51, y: 52, w: 46, h: 44 },
+  },
   { id: 'loc-first', name: 'First Floor', type: 'FLOOR', parentId: 'loc-site' },
-  { id: 'loc-bedroom', name: 'Bedroom', type: 'ROOM', parentId: 'loc-first' },
-  { id: 'loc-office', name: 'Office', type: 'ROOM', parentId: 'loc-first' },
-  { id: 'loc-greenhouse', name: 'Greenhouse', type: 'ZONE', parentId: 'loc-site' },
-  { id: 'loc-server', name: 'Server Room', type: 'ROOM', parentId: 'loc-ground' },
+  {
+    id: 'loc-bedroom',
+    name: 'Bedroom',
+    type: 'ROOM',
+    parentId: 'loc-first',
+    floorplanRect: { x: 3, y: 4, w: 46, h: 92 },
+  },
+  {
+    id: 'loc-office',
+    name: 'Office',
+    type: 'ROOM',
+    parentId: 'loc-first',
+    floorplanRect: { x: 51, y: 4, w: 46, h: 92 },
+  },
 ];
 
 interface DeviceSeed {
@@ -45,6 +96,8 @@ interface DeviceSeed {
     min?: number;
     max?: number;
   }>;
+  /** Pin position, % of the floor canvas (inside the device's room). */
+  floorplan: { x: number; y: number };
   twinDesired: Record<string, unknown>;
   twinReported: Record<string, unknown>;
   twinVersion?: number;
@@ -57,6 +110,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Living Room ESP32',
     type: 'ESP32',
     locationId: 'loc-living',
+    floorplan: { x: 15, y: 24 },
     status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '1.4.2',
@@ -90,6 +144,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Kitchen Raspberry Pi',
     type: 'RPI',
     locationId: 'loc-kitchen',
+    floorplan: { x: 50, y: 26 },
     status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '2.1.0',
@@ -121,6 +176,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Greenhouse Monitor',
     type: 'ESP32',
     locationId: 'loc-greenhouse',
+    floorplan: { x: 82, y: 26 },
     status: 'WARNING',
     health: 'DEGRADED',
     firmware: '1.3.7',
@@ -147,6 +203,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Bedroom Sensor Hub',
     type: 'ESP32',
     locationId: 'loc-bedroom',
+    floorplan: { x: 26, y: 48 },
     status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '1.4.2',
@@ -178,6 +235,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Office Power Strip',
     type: 'ARDUINO',
     locationId: 'loc-office',
+    floorplan: { x: 74, y: 48 },
     status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '0.9.4',
@@ -202,6 +260,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Garage Door Controller',
     type: 'GENERIC',
     locationId: 'loc-garage',
+    floorplan: { x: 74, y: 74 },
     status: 'OFFLINE',
     health: 'OFFLINE',
     firmware: '1.0.0',
@@ -223,6 +282,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Server Room Gateway',
     type: 'GATEWAY',
     locationId: 'loc-server',
+    floorplan: { x: 26, y: 74 },
     status: 'CRITICAL',
     health: 'CRITICAL',
     firmware: '3.0.1',
@@ -255,6 +315,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Living Room Presence',
     type: 'ESP32',
     locationId: 'loc-living',
+    floorplan: { x: 24, y: 38 },
     status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '1.2.0',
@@ -351,15 +412,33 @@ async function main() {
   });
 
   for (const loc of LOCATIONS) {
+    // Merge the seeded room rect into existing metadata so a re-seed lays
+    // out the plan without wiping a background image URL set in the UI.
+    const existing = await db.location.findUnique({ where: { id: loc.id } });
+    let metadata: Record<string, unknown> = {};
+    try {
+      const parsed = existing ? JSON.parse(existing.metadata) : {};
+      if (parsed && typeof parsed === 'object') metadata = parsed;
+    } catch {
+      metadata = {};
+    }
+    if (loc.floorplanRect) metadata.floorplanRect = loc.floorplanRect;
     await db.location.upsert({
       where: { id: loc.id },
-      update: { organizationId: org.id, name: loc.name, type: loc.type, parentId: loc.parentId },
+      update: {
+        organizationId: org.id,
+        name: loc.name,
+        type: loc.type,
+        parentId: loc.parentId,
+        metadata: JSON.stringify(metadata),
+      },
       create: {
         id: loc.id,
         organizationId: org.id,
         name: loc.name,
         type: loc.type,
         parentId: loc.parentId,
+        metadata: JSON.stringify(metadata),
       },
     });
   }
@@ -382,6 +461,8 @@ async function main() {
         lastHeartbeat: new Date(Date.now() - Math.random() * 30_000),
         tags: JSON.stringify(seed.tags),
         notes: seed.notes ?? null,
+        floorplanX: seed.floorplan.x,
+        floorplanY: seed.floorplan.y,
         metadata: JSON.stringify({ ip: `10.0.1.${10 + seed.id.length}` }),
       },
       create: {
@@ -400,6 +481,8 @@ async function main() {
         lastHeartbeat: new Date(Date.now() - Math.random() * 30_000),
         tags: JSON.stringify(seed.tags),
         notes: seed.notes ?? null,
+        floorplanX: seed.floorplan.x,
+        floorplanY: seed.floorplan.y,
         metadata: JSON.stringify({ ip: `10.0.1.${10 + seed.id.length}` }),
       },
     });
@@ -481,25 +564,31 @@ async function main() {
     for (const sensor of device.sensors) {
       if (sensor.dataType !== 'number') continue;
       const baseValue =
-        sensor.key === 'temperature'
-          ? 24
-          : sensor.key === 'humidity'
-            ? 55
-            : sensor.key === 'pressure'
-              ? 1013
-              : sensor.key === 'light'
-                ? 350
-                : sensor.key === 'co2'
-                  ? 600
-                  : sensor.key === 'soil'
-                    ? 45
-                    : sensor.key === 'voltage'
-                      ? 230
-                      : sensor.key === 'current'
-                        ? 2.4
-                        : sensor.key === 'power'
-                          ? 140
-                          : 0;
+        device.id === 'dev-server-gateway' && sensor.key === 'temperature'
+          ? 63 // server room runs hot — matches its CRITICAL status + alert
+          : device.id === 'dev-greenhouse-esp' && sensor.key === 'soil'
+            ? 34
+            : device.id === 'dev-kitchen-rpi' && sensor.key === 'co2'
+              ? 700
+              : sensor.key === 'temperature'
+                ? 24
+                : sensor.key === 'humidity'
+                  ? 55
+                  : sensor.key === 'pressure'
+                    ? 1013
+                    : sensor.key === 'light'
+                      ? 350
+                      : sensor.key === 'co2'
+                        ? 600
+                        : sensor.key === 'soil'
+                          ? 45
+                          : sensor.key === 'voltage'
+                            ? 230
+                            : sensor.key === 'current'
+                              ? 2.4
+                              : sensor.key === 'power'
+                                ? 140
+                                : 0;
       for (let i = 7 * 48; i >= 0; i--) {
         const ts = new Date(now - i * halfHour);
         const hourOfDay = ts.getHours();

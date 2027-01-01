@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import {
   buildLocationTree,
   canEditFloorplan,
+  compareFloorNames,
   fallbackRoomRects,
   floorplanImageUrlFromMetadata,
   floorplanRectFromMetadata,
@@ -130,7 +131,9 @@ export async function getFloorplan(actor: Actor): Promise<FloorplanResponseDTO> 
   // Scopes are FLOOR locations; their ROOM/ZONE children are the canvas
   // rooms. Stored rects win; rooms without one share the fallback grid so
   // a hand-created floor still renders.
-  const floors = locations.filter((l) => l.type === 'FLOOR');
+  const floors = locations
+    .filter((l) => l.type === 'FLOOR')
+    .sort((a, b) => compareFloorNames(a.name, b.name));
   const scopes = floors.map((floor) => {
     const rooms = locations.filter(
       (l) => l.parentId === floor.id && (l.type === 'ROOM' || l.type === 'ZONE')

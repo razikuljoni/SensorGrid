@@ -8,6 +8,7 @@ export type ViewKey =
   | 'device-detail'
   | 'telemetry'
   | 'analytics'
+  | 'floorplan'
   | 'automations'
   | 'alerts'
   | 'command-console'

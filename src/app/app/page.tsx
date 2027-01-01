@@ -9,6 +9,7 @@ import { DevicesView } from '@/components/views/devices-view';
 import { DeviceDetailView } from '@/components/views/device-detail-view';
 import TelemetryView from '@/components/views/telemetry-view';
 import AnalyticsView from '@/components/views/analytics-view';
+import { FloorplanView } from '@/components/views/floorplan-view';
 import { AutomationsView } from '@/components/views/automations-view';
 import { AlertsView } from '@/components/views/alerts-view';
 import CommandConsoleView from '@/components/views/command-console-view';
@@ -35,6 +36,8 @@ function ViewRouter() {
       return <TelemetryView />;
     case 'analytics':
       return <AnalyticsView />;
+    case 'floorplan':
+      return <FloorplanView />;
     case 'automations':
       return <AutomationsView />;
     case 'alerts':
@@ -79,6 +82,7 @@ export default function AppDashboard() {
       'devices',
       'telemetry',
       'analytics',
+      'floorplan',
       'automations',
       'alerts',
       'command-console',

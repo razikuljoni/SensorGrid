@@ -4,6 +4,7 @@ import {
   canEditFloorplan,
   canViewFloorplan,
   clampPercent,
+  compareFloorNames,
   countPins,
   fallbackPinPosition,
   fallbackRoomRects,
@@ -86,9 +87,12 @@ describe('validateFloorplanImageUrl', () => {
 
 describe('room rectangles', () => {
   it('parses a stored rect and rejects out-of-canvas junk', () => {
-    expect(
-      floorplanRectFromMetadata({ floorplanRect: { x: 3, y: 4, w: 30, h: 44 } })
-    ).toEqual({ x: 3, y: 4, w: 30, h: 44 });
+    expect(floorplanRectFromMetadata({ floorplanRect: { x: 3, y: 4, w: 30, h: 44 } })).toEqual({
+      x: 3,
+      y: 4,
+      w: 30,
+      h: 44,
+    });
     expect(floorplanRectFromMetadata({ floorplanRect: { x: 90, y: 4, w: 30, h: 44 } })).toBeNull();
     expect(floorplanRectFromMetadata({ floorplanRect: { x: 3, y: 4, w: 0, h: 44 } })).toBeNull();
     expect(floorplanRectFromMetadata({ floorplanRect: 'nope' })).toBeNull();
@@ -134,7 +138,16 @@ describe('pin status + counts', () => {
 
   it('counts a seeded-fleet-shaped mix', () => {
     expect(
-      countPins(['ONLINE', 'ONLINE', 'ONLINE', 'ONLINE', 'ONLINE', 'WARNING', 'CRITICAL', 'OFFLINE'])
+      countPins([
+        'ONLINE',
+        'ONLINE',
+        'ONLINE',
+        'ONLINE',
+        'ONLINE',
+        'WARNING',
+        'CRITICAL',
+        'OFFLINE',
+      ])
     ).toEqual({ online: 5, warning: 1, critical: 1, offline: 1, other: 0 });
   });
 });
@@ -154,9 +167,9 @@ describe('readings', () => {
     expect(
       primaryReading([reading('humidity', 50, '%'), reading('soil', 31, '%')])?.sensorKey
     ).toBe('soil');
-    expect(primaryReading([reading('voltage', 230, 'V'), reading('power', 171.6, 'W')])?.sensorKey).toBe(
-      'power'
-    );
+    expect(
+      primaryReading([reading('voltage', 230, 'V'), reading('power', 171.6, 'W')])?.sensorKey
+    ).toBe('power');
     expect(primaryReading([])).toBeNull();
   });
 
@@ -207,10 +220,24 @@ describe('buildLocationTree', () => {
     const site = tree[0];
     expect(site.totalDeviceCount).toBe(4);
     expect(site.offlineCount).toBe(1);
+    expect(site.children.map((c) => c.location.id)).toEqual(['ground', 'first']);
     const ground = site.children.find((c) => c.location.id === 'ground');
     expect(ground?.totalDeviceCount).toBe(3);
     expect(ground?.offlineCount).toBe(1);
     const living = ground?.children.find((c) => c.location.id === 'living');
     expect(living?.deviceCount).toBe(2);
+  });
+});
+
+describe('compareFloorNames', () => {
+  it('orders ground before first, unknown floors alphabetically after', () => {
+    const names = ['First Floor', 'Roof', 'Ground Floor', 'Basement', 'Second Floor'];
+    expect([...names].sort(compareFloorNames)).toEqual([
+      'Basement',
+      'Ground Floor',
+      'First Floor',
+      'Second Floor',
+      'Roof',
+    ]);
   });
 });

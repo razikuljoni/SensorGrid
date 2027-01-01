@@ -59,7 +59,12 @@ export type PinInputResult = { point: FloorplanPoint } | { error: string };
 export function validatePinInput(body: unknown): PinInputResult {
   if (!body || typeof body !== 'object') return { error: 'Expected { x, y }' };
   const { x, y } = body as Record<string, unknown>;
-  if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
+  if (
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y)
+  ) {
     return { error: 'x and y must be numbers' };
   }
   if (x < 0 || x > 100 || y < 0 || y > 100) {
@@ -239,8 +244,7 @@ export function formatReading(reading: FloorplanReadingLike): string {
   if (unit === '%') return `${Math.round(value)}%`;
   if (unit === 'W') return `${value.toFixed(1)}W`;
   if (unit === 'V' || unit === 'A') return `${value.toFixed(1)}${unit}`;
-  if (unit === 'lux' || unit === 'hPa' || unit === 'ppm')
-    return `${Math.round(value)} ${unit}`;
+  if (unit === 'lux' || unit === 'hPa' || unit === 'ppm') return `${Math.round(value)} ${unit}`;
   return unit ? `${value} ${unit}` : `${value}`;
 }
 
@@ -254,6 +258,35 @@ export function pinChipLabel(
   if (status === 'OFFLINE') return `${deviceName} · Offline`;
   if (reading) return `${deviceName} · ${formatReading(reading)}`;
   return deviceName;
+}
+
+/**
+ * Floor tab/tree order: ground/basement first, then first, second, …
+ * alphabetical after that. Plain A-Z would put "First Floor" before
+ * "Ground Floor", which reads wrong in a building.
+ */
+const FLOOR_ORDER_WORDS = [
+  'basement',
+  'ground',
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+];
+
+export function compareFloorNames(a: string, b: string): number {
+  const rank = (name: string) => {
+    const lower = name.toLowerCase();
+    const idx = FLOOR_ORDER_WORDS.findIndex((word) => lower.includes(word));
+    return idx === -1 ? FLOOR_ORDER_WORDS.length : idx;
+  };
+  return rank(a) - rank(b) || a.localeCompare(b);
 }
 
 // ─── Location tree ───────────────────────────────────────────────────────────
@@ -304,7 +337,13 @@ export function buildLocationTree<T extends LocationNodeLike>(
   }
 
   const build = (loc: T, ancestors: Set<string>): LocationTreeNode<T> => {
-    const kids = (childrenOf.get(loc.id) ?? []).filter((c) => !ancestors.has(c.id));
+    const kids = (childrenOf.get(loc.id) ?? [])
+      .filter((c) => !ancestors.has(c.id))
+      .sort((a, b) =>
+        a.type === 'FLOOR' && b.type === 'FLOOR'
+          ? compareFloorNames(a.name, b.name)
+          : a.name.localeCompare(b.name)
+      );
     const childNodes = kids.map((c) => build(c, new Set([...ancestors, loc.id])));
     const own = direct.get(loc.id) ?? { count: 0, offline: 0 };
     return {
