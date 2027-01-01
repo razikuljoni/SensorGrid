@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRealtimeSocket } from '@/lib/realtime';
-import type { NotificationDTO, DeviceDTO } from '@/lib/types';
+import type { NotificationDTO, DeviceDTO, DeviceTwinDetailDTO } from '@/lib/types';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
 export const qk = {
@@ -83,6 +83,20 @@ export function useDeviceTelemetry(
       const r = await fetch(`/api/devices/${deviceId}/telemetry?${params}`);
       const j = await r.json();
       return j;
+    },
+    enabled: !!deviceId,
+    refetchInterval: 5000,
+  });
+}
+
+export function useDeviceTwin(deviceId: string | null) {
+  return useQuery({
+    queryKey: deviceId ? qk.deviceTwin(deviceId) : ['twin', null],
+    queryFn: async () => {
+      if (!deviceId) return null;
+      const r = await fetch(`/api/devices/${deviceId}/twin`);
+      if (!r.ok) throw new Error('Failed to load device twin');
+      return (await r.json()) as DeviceTwinDetailDTO;
     },
     enabled: !!deviceId,
     refetchInterval: 5000,

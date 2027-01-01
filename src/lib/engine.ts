@@ -171,12 +171,11 @@ async function tickTelemetryAndEngine(now: number) {
       if (twin) {
         const reported = safeParse<Record<string, unknown>>(twin.reported, {});
         reported[sensor.key] = value;
+        // Reported telemetry only — twin version tracks desired-state
+        // revisions, so a sensor tick must not increment it.
         await db.deviceTwin.update({
           where: { deviceId: device.id },
-          data: {
-            reported: JSON.stringify(reported),
-            version: { increment: 1 },
-          },
+          data: { reported: JSON.stringify(reported) },
         });
       }
 
@@ -601,7 +600,9 @@ export async function executeCommand(
       if (twin) {
         const desired = safeParse<Record<string, unknown>>(twin.desired, {});
         const reported = safeParse<Record<string, unknown>>(twin.reported, {});
+        let desiredChanged = false;
         for (const [k, v] of Object.entries(payload)) {
+          if (JSON.stringify(desired[k]) !== JSON.stringify(v)) desiredChanged = true;
           desired[k] = v;
           reported[k] = v;
         }
@@ -610,7 +611,9 @@ export async function executeCommand(
           data: {
             desired: JSON.stringify(desired),
             reported: JSON.stringify(reported),
-            version: { increment: 1 },
+            // Bump only when the command itself revised desired state
+            // (twin apply already bumped when it saved the desired state).
+            ...(desiredChanged ? { version: { increment: 1 } } : {}),
           },
         });
         await pushEvent({

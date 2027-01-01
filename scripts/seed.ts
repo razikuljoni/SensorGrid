@@ -46,6 +46,7 @@ interface DeviceSeed {
   }>;
   twinDesired: Record<string, unknown>;
   twinReported: Record<string, unknown>;
+  twinVersion?: number;
   credential: { username: string; password: string; clientId: string };
 }
 
@@ -148,7 +149,7 @@ const DEVICES: DeviceSeed[] = [
     name: 'Bedroom Sensor Hub',
     type: 'ESP32',
     locationId: 'loc-bedroom',
-    status: 'SLEEPING',
+    status: 'ONLINE',
     health: 'HEALTHY',
     firmware: '1.4.2',
     mac: '24:6F:28:EE:FF:03',
@@ -159,8 +160,16 @@ const DEVICES: DeviceSeed[] = [
       { key: 'temperature', label: 'Temperature', unit: '°C', dataType: 'number', min: 5, max: 40 },
       { key: 'humidity', label: 'Humidity', unit: '%', dataType: 'number', min: 0, max: 100 },
     ],
-    twinDesired: { led: false },
-    twinReported: { led: false, temperature: 21.8 },
+    twinDesired: { reportIntervalSec: 10, led: 'off', alertThresholdC: 32 },
+    twinReported: {
+      temperature: 28.2,
+      humidity: 69.1,
+      reportIntervalSec: 30,
+      led: 'on',
+      alertThresholdC: 32,
+      firmware: '1.4.2',
+    },
+    twinVersion: 42,
     credential: {
       username: 'dev-bedroom-esp',
       password: 'nx_bed_2a5f',
@@ -382,11 +391,13 @@ async function main() {
       update: {
         desired: JSON.stringify(seed.twinDesired),
         reported: JSON.stringify(seed.twinReported),
+        ...(seed.twinVersion ? { version: seed.twinVersion } : {}),
       },
       create: {
         deviceId: seed.id,
         desired: JSON.stringify(seed.twinDesired),
         reported: JSON.stringify(seed.twinReported),
+        ...(seed.twinVersion ? { version: seed.twinVersion } : {}),
       },
     });
 
@@ -843,6 +854,46 @@ async function main() {
       actorName: 'SensorGrid Operator',
       metadata: { payload: { fan: true } },
     },
+    // Device Twin sync history for the Bedroom Sensor Hub demo.
+    {
+      action: 'twin.apply',
+      targetType: 'DEVICE',
+      targetId: 'dev-bedroom-esp',
+      targetName: 'Bedroom Sensor Hub',
+      actorName: 'SensorGrid Operator',
+      metadata: {
+        deviceId: 'dev-bedroom-esp',
+        changes: [{ key: 'reportIntervalSec', from: 60, to: 30 }],
+        status: 'APPLIED',
+      },
+      minutesAgo: 25,
+    },
+    {
+      action: 'twin.apply',
+      targetType: 'DEVICE',
+      targetId: 'dev-bedroom-esp',
+      targetName: 'Bedroom Sensor Hub',
+      actorName: 'Automation · Heat watch',
+      metadata: {
+        deviceId: 'dev-bedroom-esp',
+        changes: [{ key: 'alertThresholdC', to: 32 }],
+        status: 'APPLIED',
+      },
+      minutesAgo: 110,
+    },
+    {
+      action: 'twin.apply',
+      targetType: 'DEVICE',
+      targetId: 'dev-bedroom-esp',
+      targetName: 'Bedroom Sensor Hub',
+      actorName: 'SensorGrid Operator',
+      metadata: {
+        deviceId: 'dev-bedroom-esp',
+        changes: [{ key: 'led', to: 'on' }],
+        status: 'SUPERSEDED',
+      },
+      minutesAgo: 26 * 60,
+    },
   ];
   for (let i = 0; i < audits.length; i++) {
     const a = audits[i];
@@ -857,7 +908,7 @@ async function main() {
         targetName: a.targetName,
         metadata: JSON.stringify(a.metadata),
         ipAddress: '10.0.1.12',
-        createdAt: new Date(Date.now() - (i + 1) * 7 * 60_000),
+        createdAt: new Date(Date.now() - ((a as { minutesAgo?: number }).minutesAgo ?? (i + 1) * 7) * 60_000),
       },
     });
   }

@@ -17,6 +17,7 @@ import { ActivityView } from '@/components/views/activity-view';
 import { SettingsView } from '@/components/views/settings-view';
 import { AboutView } from '@/components/views/about-view';
 import { useRealtimeNotifications } from '@/lib/hooks';
+import * as React from 'react';
 
 function ViewRouter() {
   const view = useAppStore((s) => s.view);
@@ -52,6 +53,16 @@ function ViewRouter() {
 
 export default function AppDashboard() {
   useRealtimeNotifications();
+
+  // Deep links: /app?demo=true&device=<id>&tab=twin opens that device tab,
+  // so screens can be shared and screenshotted directly.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const deviceId = params.get('device');
+    if (deviceId) {
+      useAppStore.getState().openDevice(deviceId, params.get('tab') ?? 'overview');
+    }
+  }, []);
 
   return (
     <div className="min-h-screen flex bg-background">
