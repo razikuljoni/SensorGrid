@@ -65,8 +65,8 @@ async function loadTwinHistory(
     const commandId = typeof metadata.commandId === 'string' ? metadata.commandId : null;
     const recorded = typeof metadata.status === 'string' ? metadata.status : null;
     const status: TwinSyncStatus =
-      recorded === 'SUPERSEDED'
-        ? 'SUPERSEDED'
+      recorded && ['APPLIED', 'PENDING', 'SUPERSEDED', 'FAILED', 'SAVED'].includes(recorded)
+        ? (recorded as TwinSyncStatus)
         : commandId && commandStatus.has(commandId)
           ? (COMMAND_STATUS_TO_SYNC[commandStatus.get(commandId)!] ?? 'PENDING')
           : audit.action === 'twin.apply'
