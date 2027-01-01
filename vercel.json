@@ -2,18 +2,17 @@
   "buildCommand": "npx prisma generate && next build",
   "outputDirectory": ".next",
   "framework": "nextjs",
-  "installCommand": "npm install",
   "regions": [
     "iad1"
   ],
   "crons": [
     {
       "path": "/api/reports/cron",
-      "schedule": "5 * * * *"
+      "schedule": "5 0 * * *"
     },
     {
       "path": "/api/scenes/cron",
-      "schedule": "*/15 * * * *"
+      "schedule": "15 0 * * *"
     }
   ]
 }

@@ -30,7 +30,9 @@ the same zone Energy uses for day boundaries. Empty = manual only.
 
 There is **no always-on worker**: scheduled scenes fire when a scheduler
 calls `GET`/`POST /api/scenes/cron` with `Authorization: Bearer $CRON_SECRET`
-(`vercel.json` runs it every 15 minutes; any cron works). The runner applies
+(`vercel.json` runs it once daily, `15 0 * * *`, because Vercel's Hobby
+plan rejects more frequent cron schedules and fails the deployment; call
+it every 15 minutes from an external scheduler for finer timing). The runner applies
 armed scenes whose daily instant has passed today and which have not run
 since — **same-day catch-up only**, so a scene missed while cron was down
 does not fire a day late. Creating or arming a scene after today's instant

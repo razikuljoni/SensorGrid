@@ -33,14 +33,17 @@ optional schedule: daily, weekly (weekday) or monthly (day 1–28), at a time
 interpreted in **UTC**. **Run now** generates and downloads immediately
 without touching the schedule.
 
-Scheduled runs are executed by the cron endpoint, hourly:
+Scheduled runs are executed by the cron endpoint:
 
 ```bash
 curl https://your-sensorgrid.example/api/reports/cron \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-`vercel.json` already declares this as a Vercel Cron (`5 * * * *`); set
+`vercel.json` declares this as a daily Vercel Cron (`5 0 * * *`) — Vercel's
+Hobby plan rejects more frequent schedules and fails the deployment, so
+call the endpoint hourly from an external scheduler if you need finer
+timing. Set
 `CRON_SECRET` in the deployment environment or the endpoint returns `503`
 and schedules never run. Each run:
 
