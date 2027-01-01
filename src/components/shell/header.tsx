@@ -43,6 +43,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
   analytics: { title: 'Analytics', subtitle: 'Aggregated metrics and trends across your fleet' },
   floorplan: { title: 'Floorplan', subtitle: 'Devices placed where they physically live' },
+  energy: { title: 'Energy', subtitle: 'Power, consumption, and estimated cost' },
   automations: {
     title: 'Automations',
     subtitle: 'Visual workflows that connect telemetry to actions',

@@ -21,6 +21,7 @@ import {
   Gauge,
   LayoutDashboard,
   Map,
+  PlugZap,
   Search,
   Settings,
   Terminal,
@@ -61,6 +62,13 @@ const JUMPS: JumpItem[] = [
     hint: 'Overview',
     view: 'floorplan',
     icon: Map,
+  },
+  {
+    id: 'energy',
+    label: 'Energy',
+    hint: 'Consumption & estimated cost',
+    view: 'energy',
+    icon: PlugZap,
   },
   {
     id: 'automations',
