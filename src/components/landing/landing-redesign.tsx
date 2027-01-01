@@ -3,7 +3,7 @@
 // in public/screens/ are real live-demo screens running on demo data.
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Activity,Bell,Boxes,Check,ChevronDown,Cpu,Gauge,GitBranch,History,Home,Leaf,Lightbulb,Link2,MonitorSmartphone,Pause,Play,Radio,Server,ShieldCheck,Sparkles,Thermometer,Timer,Waves,Zap} from "lucide-react";
+import {Activity,ArrowLeftRight,Bell,Boxes,Braces,Check,ChevronDown,Clapperboard,Cpu,FileText,Gauge,GitBranch,History,Home,Leaf,Lightbulb,Link2,Map,MonitorSmartphone,Pause,Play,PlugZap,Radio,Server,ShieldCheck,Sparkles,Thermometer,Timer,Users,Waves,Zap} from "lucide-react";
 
 const DEMO="/app?demo=true";
 const REPO="https://github.com/razikuljoni/SensorGrid";
@@ -29,10 +29,10 @@ function Section({id,eyebrow,title,sub,children}:{id?:string;eyebrow:string;titl
 // Real screenshots from the live demo (public/screens/*.png, cropped by
 // scripts/crop-hero-screens.mjs) — demo data, not real hardware.
 const screens=[
- {id:"dashboard",label:"Dashboard",icon:Activity,desc:"Real-time fleet overview · 8 devices monitored",img:"/screens/dashboard.png",alt:"Real SensorGrid dashboard: sidebar navigation, fleet stat cards, live environment overview and device cards",hot:11.9},
- {id:"devices",label:"Devices",icon:Cpu,desc:"Monitor, command and inspect every device",img:"/screens/devices.png",alt:"Real SensorGrid devices screen: fleet grid with online, offline, warning and critical device cards",hot:16.0},
- {id:"telemetry",label:"Telemetry",icon:Waves,desc:"Cross-device time-series for any sensor",img:"/screens/telemetry.png",alt:"Real SensorGrid telemetry explorer: temperature and humidity chart for the Bedroom Sensor Hub over 24 hours",hot:20.0},
- {id:"analytics",label:"Analytics",icon:Gauge,desc:"Aggregated metrics and trends across the fleet",img:"/screens/analytics.png",alt:"Real SensorGrid platform analytics: totals, telemetry volume by hour and by device charts",hot:24.0},
+ {id:"dashboard",label:"Dashboard",icon:Activity,desc:"Real-time fleet overview · 8 devices monitored",img:"/screens/dashboard.png",alt:"Real SensorGrid dashboard: sidebar navigation, fleet stat cards, live environment overview and device cards",hot:8.1},
+ {id:"devices",label:"Devices",icon:Cpu,desc:"Monitor, command and inspect every device",img:"/screens/devices.png",alt:"Real SensorGrid devices screen: fleet grid with online, offline, warning and critical device cards",hot:11.2},
+ {id:"telemetry",label:"Telemetry",icon:Waves,desc:"Cross-device time-series for any sensor",img:"/screens/telemetry.png",alt:"Real SensorGrid telemetry explorer: temperature and humidity chart for the Bedroom Sensor Hub over 24 hours",hot:14.3},
+ {id:"analytics",label:"Analytics",icon:Gauge,desc:"Aggregated metrics and trends across the fleet",img:"/screens/analytics.png",alt:"Real SensorGrid platform analytics: totals, telemetry volume by hour and by device charts",hot:17.3},
 ] as const;
 type ScreenId=typeof screens[number]["id"];
 
@@ -99,6 +99,13 @@ const tabs=[
  {id:"devices",label:"Devices",icon:Cpu,img:"/screens/devices.png",alt:"Real SensorGrid devices screen: fleet grid with online, offline, warning and critical cards",title:"Every device, inspected.",body:"The fleet grid exactly as it looks in the app: Bedroom Sensor Hub online, Garage Door Controller offline, Greenhouse Monitor warning, Server Room Gateway critical — battery, signal and tags on every card.",points:["Online · offline · warning · critical states","Battery and Wi-Fi signal per device","Search by name or tag, filter by status"]},
  {id:"telemetry",label:"Telemetry",icon:Waves,img:"/screens/telemetry.png",alt:"Real SensorGrid telemetry explorer: temperature and humidity chart over 24 hours",title:"Readings as they happen, not on refresh.",body:"The Telemetry Explorer from the real app: pick a device and sensor, choose 1h to 30d, and watch temperature and humidity stream in over one SSE connection.",points:["Cross-device time-series for any sensor","1h · 6h · 24h · 7d · 30d ranges, live","Latest values from the device twin"]},
  {id:"analytics",label:"Analytics",icon:Gauge,img:"/screens/analytics.png",alt:"Real SensorGrid platform analytics: totals and telemetry volume charts",title:"Trends across the fleet.",body:"Platform Analytics as shipped: total and online devices, telemetry points, alerts, automation runs — with volume by hour, volume by device and sensor trends underneath.",points:["Aggregated metrics over the selected range","Telemetry volume by hour and by device","Alerts by severity and sensor trends"]},
+ {id:"floorplan",label:"Floorplan",icon:Map,img:"/screens/floorplan.png",alt:"Real SensorGrid floorplan screen: devices pinned on the ground floor plan with live status",title:"Devices where they physically live.",body:"Each floor is a canvas, each room a zone, each device a pin coloured by live status with its latest reading. Drag pins into place in edit mode — the demo seeds both floors of SensorGrid HQ.",points:["Per-floor tabs with room zones","Live status and readings on every pin","Drag-to-place editing for engineers and above"]},
+ {id:"energy",label:"Energy",icon:PlugZap,img:"/screens/energy.png",alt:"Real SensorGrid energy screen: 7-day consumption, estimated cost and per-device breakdown",title:"What the fleet costs to run.",body:"kWh integrated from each device's power telemetry — never invented for devices without a power sensor. Cost is kWh × your tariff and labelled an estimate; partial coverage is stated, not hidden.",points:["Today · 7d · 30d in your timezone","Per-device breakdown, top consumer first","Coverage and sample counts shown with every total"]},
+ {id:"scenes",label:"Scenes",icon:Clapperboard,img:"/screens/scenes.png",alt:"Real SensorGrid scenes screen: Morning, Movie, Bedtime and Away scene cards with confirmation counts",title:"One tap, many devices.",body:"Morning, Movie, Bedtime, Away — named target states across devices, applied now or on a daily schedule. Confirmation is derived from what devices report back, never assumed on dispatch.",points:["Apply now or arm a daily schedule","Per-action Reported / Pending confirmation","Offline devices keep the delta until they reconnect"]},
+ {id:"twin",label:"Device Twin",icon:ArrowLeftRight,img:"/screens/twin.png",alt:"Real SensorGrid device twin screen: desired vs reported state for the Bedroom Sensor Hub with two pending changes",title:"Desired vs reported, side by side.",body:"Every device has a twin: what you want it to be, what it last reported, and the pending delta between them. Edit desired state, apply the delta as one command, and read the sync history.",points:["Pending delta counts only unconfirmed desired keys","Apply sends one command with just the delta","Sync history: who changed what, applied or superseded"]},
+ {id:"reports",label:"Reports",icon:FileText,img:"/screens/reports.png",alt:"Real SensorGrid reports screen: quick exports and saved scheduled reports",title:"History you can take with you.",body:"Telemetry, alert history, energy summary and fleet health as CSV or JSON — plus saved reports on a schedule. Exports state their coverage and truncation instead of silently rounding.",points:["CSV and JSON, up to 366-day ranges via the API","Saved schedules run from the cron endpoint","Formula-injection-guarded CSV"]},
+ {id:"developer",label:"Developer",icon:Braces,img:"/screens/developer.png",alt:"Real SensorGrid developer screen: masked API keys and webhook endpoints",title:"Keys and webhooks, done carefully.",body:"Scoped API keys shown once and stored hashed; signed webhooks for alerts, automations and scene applies, with delivery retries and an SSRF guard keeping targets off your internal network.",points:["Per-key scopes, revoke takes effect immediately","Signed payloads with delivery history","Private-IP targets blocked by default"]},
+ {id:"members",label:"Members",icon:Users,img:"/screens/members.png",alt:"Real SensorGrid members screen: roster with roles and a pending invitation",title:"Roles the server actually enforces.",body:"Owner, Admin, Engineer, Operator, Viewer — checked on every guarded route, with the same rules disabling buttons in the UI. Invitations are shareable links that expire in 7 days; owners are never invitable.",points:["Last owner can be neither demoted nor removed","Admins cannot mint peers or superiors","Invite links expire; resend or revoke any time"]},
 ];
 
 function InsidePreview({tab}:{tab:typeof tabs[number]}){
@@ -131,7 +138,7 @@ export function LandingRedesign(){
      <a href={DEMO} className="inline-flex items-center gap-2 rounded-full bg-sg-cyanx px-6 py-3.5 font-semibold text-black hover:bg-white"><Play className="h-4 w-4"/>Try the live demo — no signup</a>
      <a href={REPO} className="inline-flex items-center gap-2 rounded-full border border-sg-line bg-sg-surface px-6 py-3.5 font-semibold hover:border-sg-cyanx/50"><GitBranch className="h-4 w-4"/>View on GitHub</a>
     </div>
-    <p className="mt-4 text-sm text-sg-dim">Simulated devices. Read-only, except the three tour actions. Free and open source — no pricing, no paid plan.</p>
+    <p className="mt-4 text-sm text-sg-dim">Simulated devices in a shared demo workspace. Free and open source — no pricing, no paid plan.</p>
     <div className="sg-rise mx-auto mt-12 max-w-7xl text-left" style={{animationDelay:".32s"}}><DashboardPreview/></div>
     <ol className="mx-auto mt-6 grid max-w-7xl gap-3 text-left text-sm text-sg-mut md:grid-cols-3">
      <li className="rounded-xl border border-sg-line bg-sg-surface/70 p-4"><b className="text-sg-cyanx">1 · Screen tour</b><br/>The preview rotates Dashboard → Devices → Telemetry → Analytics. Click the real sidebar in the preview to take over.</li>
@@ -160,7 +167,7 @@ export function LandingRedesign(){
    <p className="font-mono mt-5 text-sm text-sg-dim">Locations nest the way buildings do: <span className="text-sg-mut">SensorGrid HQ → Ground Floor → Living Room</span></p>
   </Section>
 
-  <Section id="inside" eyebrow="What's inside" title="Four screens. All real." sub="Pick a screen. Every preview below is an actual screenshot of the live SensorGrid dashboard on demo data — the same screens you saw in the hero, nothing generic.">
+  <Section id="inside" eyebrow="What's inside" title="Eleven screens. All real." sub="Pick a screen. Every preview below is an actual screenshot of the SensorGrid dashboard running on demo data — nothing generic, nothing mocked up.">
    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Product areas" onKeyDown={e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const i=tabs.findIndex(x=>x.id===tab.id);setTab(tabs[(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length])}}>
     {tabs.map(x=><button key={x.id} role="tab" aria-selected={tab.id===x.id} onClick={()=>setTab(x)}
       className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium ${tab.id===x.id?"border-sg-cyanx bg-sg-cyanx text-black":"border-sg-line bg-sg-surface text-sg-mut hover:text-sg-ink"}`}>
@@ -174,7 +181,7 @@ export function LandingRedesign(){
    </div>
   </Section>
 
-  <Section id="demo" eyebrow="Live demo" title="Try it now. No account." sub="The demo seeds 8 simulated devices across a home, a greenhouse and a server room. An amber banner inside tells you you're in the demo — nothing you do affects real hardware.">
+  <Section id="demo" eyebrow="Live demo" title="Try it now. No account." sub="The demo seeds 8 simulated devices across a home, a greenhouse and a server room, plus demo members, scenes and masked API keys. It is a shared demo workspace — nothing you do affects real hardware.">
    <div className="grid gap-4 md:grid-cols-3" role="group" aria-label="Demo scenarios">
     {[{icon:Home,t:"Office & home",b:"Living Room ESP32, Kitchen Raspberry Pi, Bedroom Sensor Hub, Office Power Strip.",tag:"Comfort + energy",detail:"Watch comfort readings stream in, then check what the Office Power Strip costs to run — kWh × tariff, per day."},
       {icon:Leaf,t:"Greenhouse",b:"Greenhouse Monitor watching temperature and soil moisture, with a fan rule ready to fire.",tag:"Climate + automation",detail:"Soil moisture sits at 34% and temperature is climbing — the irrigation fan rule is armed and waiting for its trigger."},
@@ -191,13 +198,13 @@ export function LandingRedesign(){
     <a href={DEMO} className="shrink-0 rounded-full bg-sg-cyanx px-5 py-2.5 text-sm font-semibold text-black hover:bg-white">Open this scenario in the demo →</a>
    </div>
    <div className="mt-4 rounded-2xl border border-sg-warn/30 bg-sg-warn/10 p-6">
-    <p className="font-semibold text-sg-warn">The demo walks you through three steps</p>
+    <p className="font-semibold text-sg-warn">Three things to try in the demo</p>
     <ol className="mt-3 grid gap-3 text-sg-mut md:grid-cols-3">
-     <li><b className="text-sg-ink">1. Trigger an alert</b> — push a device over its threshold.</li>
-     <li><b className="text-sg-ink">2. Acknowledge it</b> — see the alert lifecycle up close.</li>
-     <li><b className="text-sg-ink">3. Run a scene</b> — Morning, Away, Movie or Bedtime.</li>
+     <li><b className="text-sg-ink">1. Open the Server Room Gateway</b> — it is running hot, with an alert firing.</li>
+     <li><b className="text-sg-ink">2. Acknowledge the alert</b> — see the alert lifecycle up close.</li>
+     <li><b className="text-sg-ink">3. Apply a scene</b> — Morning, Movie, Bedtime or Away, and watch confirmations land.</li>
     </ol>
-    <p className="mt-3 text-sm text-sg-dim">Read-only, except those three tour actions. Reset any time.</p>
+    <p className="mt-3 text-sm text-sg-dim">Shared demo workspace on simulated devices — changes are visible to other visitors and reset when the demo is reseeded.</p>
    </div>
   </Section>
 
@@ -247,18 +254,19 @@ export function LandingRedesign(){
      <p className="mt-4 leading-relaxed text-sg-mut">No cloud, no account, no paid plan. SensorGrid is a Next.js app with Prisma and an SSE realtime engine — clone it, point it at a database, register your devices.</p>
      <ul className="mt-6 space-y-3 text-sg-mut">
       <li className="flex gap-2.5"><ShieldCheck className="h-5 w-5 shrink-0 text-sg-ok"/>Granular roles; organisation-scoped data</li>
-      <li className="flex gap-2.5"><Link2 className="h-5 w-5 shrink-0 text-sg-ok"/>Shareable read-only links for people without accounts</li>
+      <li className="flex gap-2.5"><Link2 className="h-5 w-5 shrink-0 text-sg-ok"/>Shareable invitation links with expiring tokens — no mailer needed</li>
       <li className="flex gap-2.5"><History className="h-5 w-5 shrink-0 text-sg-ok"/>Activity log and command history for every action</li>
       <li className="flex gap-2.5"><MonitorSmartphone className="h-5 w-5 shrink-0 text-sg-ok"/>Calm, data-first dashboard that works on a phone</li>
      </ul>
     </div>
     <div className="overflow-hidden rounded-2xl border border-sg-line bg-sg-canvas">
      <div className="flex items-center border-b border-sg-line px-5 py-3"><span className="font-mono text-xs text-sg-dim">terminal · run it yourself</span>
-     <button onClick={()=>{navigator.clipboard?.writeText("git clone https://github.com/razikuljoni/SensorGrid\ncd SensorGrid\npnpm install\npnpm run db:push\npnpm run seed\npnpm run dev");setCopied(true);setTimeout(()=>setCopied(false),2000)}}
+     <button onClick={()=>{navigator.clipboard?.writeText("git clone https://github.com/razikuljoni/SensorGrid\ncd SensorGrid\npnpm install\ncp .env.example .env # set DATABASE_URL (PostgreSQL)\npnpm run db:push\npnpm run seed\npnpm run dev");setCopied(true);setTimeout(()=>setCopied(false),2000)}}
       className="font-mono ml-auto rounded-full border border-sg-line px-3 py-1 text-[11px] uppercase tracking-widest text-sg-mut transition hover:border-sg-cyanx/50 hover:text-sg-ink" aria-live="polite">{copied?"Copied ✓":"Copy"}</button></div>
      <pre className="font-mono overflow-x-auto p-5 text-sm leading-7 text-sg-mut">{`git clone https://github.com/razikuljoni/SensorGrid
 cd SensorGrid
 pnpm install
+cp .env.example .env  # set DATABASE_URL
 pnpm run db:push
 pnpm run seed
 pnpm run dev
@@ -271,11 +279,11 @@ pnpm run dev
   <Section id="faq" eyebrow="FAQ" title="Straight answers.">
    <div className="mx-auto max-w-3xl space-y-3">
     {[["Do I need an account to try it?","No. The live demo needs no account and no signup. Signing in is only for your own self-hosted instance."],
-      ["Is the demo using real hardware?","No. Demo devices are simulated, and an amber banner inside the demo says so. Your own instance connects real devices."],
+      ["Is the demo using real hardware?","No. Demo devices are simulated and the workspace is shared demo data. Your own instance connects real devices."],
       ["What does it cost?","Nothing. SensorGrid is free and open source under the MIT licence — there is no paid plan, no pricing page and no trial."],
       ["Where does my data go?","Nowhere off your network. SensorGrid is self-hosted: no cloud account, and your readings stay in your own database."],
       ["What devices work with it?","ESP32-class devices and gateways that report sensor readings. The demo seeds eight of them — from a Living Room ESP32 to a Server Room Gateway."],
-      ["Can I share a dashboard with someone who has no account?","Yes — shareable read-only links let someone watch a dashboard without signing in."]].map(([q,a])=>
+      ["How do I add a teammate?","Invite them from Members with a role; you get a shareable link to send yourself — it expires in 7 days. There is no mailer, so nothing is emailed for you."]].map(([q,a])=>
      <details key={q} className="group rounded-2xl border border-sg-line bg-sg-surface px-6 py-5">
       <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold">{q}<ChevronDown className="h-5 w-5 shrink-0 text-sg-dim transition group-open:rotate-180"/></summary>
       <p className="mt-3 leading-relaxed text-sg-mut">{a}</p></details>)}
